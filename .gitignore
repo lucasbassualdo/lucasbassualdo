@@ -1,0 +1,16 @@
+# Mídia pesada fica fora do git
+projetos/*/raw/*
+projetos/*/work/*
+projetos/*/out/*
+projetos/*/graphics/*
+!projetos/*/*/.gitkeep
+assets/music/*
+assets/sfx/*
+!assets/*/.gitkeep
+*.mp4
+*.mov
+*.webm
+*.wav
+node_modules/
+__pycache__/
+.venv/

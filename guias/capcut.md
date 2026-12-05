@@ -55,3 +55,22 @@ Referência rápida para o plano de edição. Nomes de menu seguem o CapCut Desk
 ## Exportação
 - 1080p/4K · mesmo FPS · taxa de bits "Recomendada" ou superior · H.264 · AAC.
 - Exportar também uma versão sem legenda queimada se for subir SRT separado.
+
+## Reproduzindo os presets do canal no CapCut
+Os presets em `brand/` valem também para a edição manual. Monte cada um uma vez e salve como **Predefinição** (texto) ou **Modelo** (projeto).
+
+### `carol_bold` (revelação e bastidores)
+- **Texto de impacto:** Montserrat ExtraBold, branco, sombra (opacidade 45%, desfoque 18), alinhado à esquerda no lado livre. *Animação > Entrada > "Ampliar"* 0,3s.
+- **Print com círculo vermelho:** print em *Sobreposição* → *Máscara > Retângulo* com cantos arredondados (16) → sombra. Círculo: figura/sticker de traço à mão em #E53935 com *Animação > Entrada > "Limpar"/"Escrever"* para parecer desenhado.
+- **Punch-in:** a cada 2 cortes, escala 115–130%.
+
+### `notas_cozy` (lições e listas)
+- **Capítulo:** fundo sólido #7A2E35 em tela cheia (2s); número grande em Fraunces creme #F6EEDC + "✦" + subtítulo minúsculo. Whoosh suave na entrada.
+- **Cartão Notas:** imagem PNG do cartão (creme, fita adesiva, "‹ Notas") no terço superior do lado livre; cada item é um texto separado que entra na palavra exata (*Entrada > "Deslizar para cima"* 0,25s).
+- **Print com adesivo:** print rotacionado −3°; texto em Caveat sobre etiqueta caramelo #C9A27A.
+
+### `minimal_clean` (narrativa longa)
+- **Gancho legendado:** *Legendas automáticas* só nos primeiros 15–30s, branco sem caixa, centro, animação palavra a palavra; apagar o resto.
+- **Logos flutuantes:** *Recortar > Remover fundo* em cada logo; entram um a um (4 frames de intervalo) ao redor do rosto.
+- **Tela vertical com blur:** duplicar o clipe da tela → camada de baixo em escala 300% + *Efeitos > Desfoque* → camada de cima normal ao centro.
+- **Punch-in:** sutil, 108–115%.

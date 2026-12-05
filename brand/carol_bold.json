@@ -1,0 +1,23 @@
+{
+  "name": "carol_bold",
+  "description": "Ref. 1 (Carol | Recomeço 30+): revelação de números e bastidores, ritmo rápido",
+  "fonts": {
+    "heading": { "family": "Montserrat", "weight": 800 },
+    "body": { "family": "Inter", "weight": 500 }
+  },
+  "palette": {
+    "text": "#FFFFFF",
+    "card_bg": "#FFFFFF",
+    "card_label": "#6B6B6B",
+    "card_value": "#111111",
+    "highlight": "#E53935"
+  },
+  "text": { "align": "left", "shadow": "0 4px 18px rgba(0,0,0,0.45)", "max_width_pct": 38 },
+  "card": { "radius": 16, "shadow": "0 12px 40px rgba(0,0,0,0.30)" },
+  "highlight_style": "hand_drawn_circle",
+  "position": { "default": "free_side", "vertical": "center" },
+  "animation": { "in": { "scale_from": 0.92, "frames": 8, "overshoot": 1.03 }, "out": { "fade_frames": 6 } },
+  "punch_in": { "scale_range": [1.15, 1.30], "every_n_cuts": 2 },
+  "captions": "impact_only",
+  "templates": ["kinetic_text", "screenshot_callout", "metric_card", "hook_caption"]
+}

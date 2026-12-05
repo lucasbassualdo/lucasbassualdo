@@ -1,0 +1,24 @@
+{
+  "name": "notas_cozy",
+  "description": "Ref. 2 (Ana Gonçalves): lições e listas, cartões estilo app Notas, capítulos bordô",
+  "fonts": {
+    "heading": { "family": "Fraunces", "weight": 600 },
+    "body": { "family": "Inter", "weight": 400 },
+    "handwritten": { "family": "Caveat", "weight": 700 }
+  },
+  "palette": {
+    "primary": "#7A2E35",
+    "cream": "#F6EEDC",
+    "caramel": "#C9A27A",
+    "text_dark": "#3A1F22"
+  },
+  "chapter_card": { "bg": "#7A2E35", "number_color": "#F6EEDC", "ornament": "✦", "subtitle_case": "lower", "duration_s": 2.0 },
+  "notes_card": { "bg": "#F6EEDC", "tape": true, "header_label": "‹ Notas", "title_color": "#7A2E35", "bullet": "circle", "bullet_color": "#7A2E35", "items_stagger": "on_word" },
+  "screenshot": { "rotation_deg": -3, "sticker_font": "handwritten", "sticker_bg": "#C9A27A" },
+  "card": { "radius": 18, "shadow": "0 10px 30px rgba(58,31,34,0.25)" },
+  "position": { "default": "free_side", "vertical": "upper_third" },
+  "animation": { "in": { "scale_from": 0.92, "frames": 10, "overshoot": 1.02 }, "out": { "fade_frames": 6 } },
+  "punch_in": { "scale_range": [1.12, 1.22], "every_n_cuts": 3 },
+  "captions": "impact_only",
+  "templates": ["chapter_card", "notes_list", "notification", "screenshot_callout", "sticker"]
+}

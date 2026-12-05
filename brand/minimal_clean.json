@@ -1,0 +1,22 @@
+{
+  "name": "minimal_clean",
+  "description": "Ref. 3 (Leticia Imai): narrativa longa, minimalista, poucos gráficos",
+  "fonts": {
+    "heading": { "family": "Inter", "weight": 600 },
+    "body": { "family": "Inter", "weight": 500 }
+  },
+  "palette": {
+    "beige": "#E9E1D6",
+    "white": "#FFFFFF",
+    "ink": "#1E1E1E"
+  },
+  "hook_caption": { "color": "#FFFFFF", "box": false, "align": "center", "reveal": "word_by_word", "only_in_hook": true },
+  "screen_recording": { "layout": ["side_vertical", "center_blur_fill"], "blur_px": 40 },
+  "logo_burst": { "remove_bg": true, "arrangement": "around_face", "stagger_frames": 4 },
+  "position": { "default": "free_side", "vertical": "center" },
+  "animation": { "in": { "scale_from": 0.95, "frames": 8, "overshoot": 1.0 }, "out": { "fade_frames": 6 } },
+  "punch_in": { "scale_range": [1.08, 1.15], "every_n_cuts": 3 },
+  "graphics_density": "low",
+  "captions": "hook_only",
+  "templates": ["hook_caption", "logo_burst", "screen_recording", "kinetic_text"]
+}

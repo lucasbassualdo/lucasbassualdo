@@ -19,6 +19,7 @@
 - **Coisas que nunca falamos:**
 
 ## Visual
+- **Preset base:** (`carol_bold`, `notas_cozy`, `minimal_clean` ou mistura; veja `brand/` e `canal/referencias.md`)
 - **Paleta de cores (hex):**
 - **Fontes:** (título / legenda)
 - **Estilo de legenda:** (palavra a palavra, frase inteira, destaque em cor...)

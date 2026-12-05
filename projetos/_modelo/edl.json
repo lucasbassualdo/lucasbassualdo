@@ -1,0 +1,10 @@
+{
+  "project": "AAAA-MM-DD-slug",
+  "preset": "notas_cozy",
+  "fps": 30,
+  "resolution": [1920, 1080],
+  "segments": [],
+  "overlays": [],
+  "audio": { "loudness_lufs": -14, "music": null },
+  "pending_assets": []
+}
