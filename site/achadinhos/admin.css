@@ -81,3 +81,25 @@
 @media (max-width: 560px) { .p-item { grid-template-columns: 48px 1fr; } .p-item__acoes { grid-column: 1 / -1; justify-content: flex-start; } }
 
 .p-toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); background: var(--texto); color: var(--creme); padding: .8rem 1.2rem; border-radius: 12px; box-shadow: var(--sombra); font-size: .92rem; z-index: 50; }
+
+/* Formulário editável e fotos */
+.p-aviso { background: var(--creme-claro); border-left: 4px solid var(--caramelo); padding: .7rem .9rem; border-radius: 8px; font-size: .9rem; margin: .4rem 0 1rem; }
+.p-aviso--erro { border-left-color: #B3261E; background: #FBEDEB; }
+.p-rotulo { font-size: .85rem; font-weight: 600; color: var(--texto-suave); margin-bottom: .5rem; }
+.p-rotulo small, .p-campo small { font-weight: 400; }
+.p-grupo.p-fotos { margin-top: .4rem; }
+.p-fotos__grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .6rem; }
+.p-foto { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--creme); border: 1.5px solid var(--linha); }
+.p-foto img { width: 100%; height: 100%; object-fit: contain; }
+.p-foto__capa { position: absolute; left: 6px; bottom: 6px; background: var(--bordo); color: var(--creme); font-size: .7rem; font-weight: 700; padding: .1rem .45rem; border-radius: 6px; }
+.p-foto__capa-btn { position: absolute; left: 6px; bottom: 6px; background: rgba(255,255,255,.9); color: var(--bordo); font-size: .68rem; padding: .1rem .4rem; border-radius: 6px; }
+.p-foto__tirar { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(58,31,34,.75); color: #fff; font-size: 1rem; line-height: 1; }
+.p-foto--add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; border-style: dashed; border-color: var(--caramelo); color: var(--bordo); font-size: .8rem; font-weight: 600; }
+.p-foto--add span { font-size: 1.8rem; line-height: 1; }
+.p-foto--add:hover { background: var(--creme-claro); }
+.p-enviando { font-size: .85rem; color: var(--bordo); margin-top: .4rem; }
+.p-campo { margin-top: 1rem; }
+.p-linha2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.p-mais .p-linha2 label { margin-top: .8rem; }
+#passo-oferta.arrastando { outline: 3px dashed var(--caramelo); outline-offset: 4px; }
+.p-manual { display: block; margin-top: .8rem; color: var(--bordo); font-weight: 600; font-size: .92rem; text-decoration: underline; }

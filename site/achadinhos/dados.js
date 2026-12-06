@@ -131,3 +131,32 @@ export async function excluirProduto(id) {
   const { error } = await (await sb()).from("produtos").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
+
+// ---------- fotos ----------
+// Reduz para no máximo 1200 px e converte para WebP antes de enviar.
+async function reduzir(arquivo, max = 1200) {
+  const bmp = await createImageBitmap(arquivo);
+  const escala = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * escala);
+  c.height = Math.round(bmp.height * escala);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, "image/webp", 0.85));
+}
+
+export async function enviarFoto(arquivo) {
+  if (!arquivo.type.startsWith("image/")) throw new Error("Esse arquivo não é uma imagem.");
+  const blob = await reduzir(arquivo);
+  if (modoDemo) {
+    return await new Promise((ok) => {
+      const r = new FileReader();
+      r.onload = () => ok(r.result);
+      r.readAsDataURL(blob);
+    });
+  }
+  const cliente = await sb();
+  const caminho = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.webp`;
+  const { error } = await cliente.storage.from("fotos").upload(caminho, blob, { contentType: "image/webp" });
+  if (error) throw new Error("Não consegui enviar a foto: " + error.message);
+  return cliente.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
+}

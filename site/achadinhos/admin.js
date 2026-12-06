@@ -1,6 +1,6 @@
 import {
   modoDemo, resetarDemo, sessaoAtual, entrar, sair,
-  listarTodos, importarDoMercadoLivre, salvarProduto, atualizarCampos, excluirProduto,
+  listarTodos, importarDoMercadoLivre, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
 } from "./dados.js";
 import { LOJAS, TIPOS, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento } from "./comum.js";
 
@@ -64,28 +64,127 @@ $("#form-link").addEventListener("submit", async (e) => {
   botao.textContent = "buscando…";
   try {
     const dados = await importarDoMercadoLivre(url);
-    abrirRascunho({ ...dados, link_ml: url, tipo: "achadinho" });
+    abrirRascunho({ ...dados, link_ml: url, tipo: "achadinho" }, { origem: "ml" });
   } catch (err) {
-    $("#erro-link").textContent = err.message;
+    abrirRascunho({ link_ml: url, tipo: "achadinho", fotos: [] }, { origem: "falhou", motivo: err.message });
   } finally {
     botao.disabled = false;
     botao.textContent = "buscar produto";
   }
 });
 
+$("#manual").addEventListener("click", () => {
+  const url = $("#link-ml").value.trim();
+  $("#erro-link").textContent = "";
+  if (!linkValido(url, LOJAS[0])) {
+    $("#erro-link").textContent = "Cole primeiro o link do Mercado Livre: é ele que vai no botão da vitrine.";
+    $("#link-ml").focus();
+    return;
+  }
+  abrirRascunho({ link_ml: url, tipo: "achadinho", fotos: [] }, { origem: "manual" });
+});
+
+// ---------- números em formato brasileiro ----------
+function lerNumero(txt) {
+  const t = String(txt ?? "").replace(/[^\d,.]/g, "");
+  if (!t) return null;
+  const normal = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+  const n = Number(normal);
+  return Number.isFinite(n) ? n : null;
+}
+function mostrarNumero(n, casas = 2) {
+  return n == null ? "" : n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+}
+
+// ---------- fotos ----------
+function renderFotos() {
+  const fotos = rascunho?.fotos ?? [];
+  $("#fotos").innerHTML =
+    fotos.map((f, i) => `
+      <div class="p-foto">
+        <img src="${esc(f)}" alt="foto ${i + 1}">
+        ${i === 0 ? `<span class="p-foto__capa">capa</span>` : `<button type="button" class="p-foto__capa-btn" data-capa="${i}">usar como capa</button>`}
+        <button type="button" class="p-foto__tirar" data-tirar="${i}" aria-label="Tirar foto ${i + 1}">×</button>
+      </div>`).join("") +
+    `<button type="button" class="p-foto p-foto--add" id="add-foto"><span>+</span>adicionar foto</button>`;
+}
+
+async function adicionarArquivos(arquivos) {
+  const imagens = [...arquivos].filter((a) => a.type.startsWith("image/"));
+  if (!imagens.length || !rascunho) return;
+  $("#enviando").hidden = false;
+  try {
+    for (const a of imagens) {
+      const url = await enviarFoto(a);
+      rascunho.fotos = [...(rascunho.fotos ?? []), url];
+      renderFotos();
+    }
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    $("#enviando").hidden = true;
+  }
+}
+
+$("#fotos").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "add-foto") $("#input-fotos").click();
+  if (b.dataset.tirar) {
+    rascunho.fotos.splice(Number(b.dataset.tirar), 1);
+    renderFotos();
+  }
+  if (b.dataset.capa) {
+    const [f] = rascunho.fotos.splice(Number(b.dataset.capa), 1);
+    rascunho.fotos.unshift(f);
+    renderFotos();
+  }
+});
+$("#input-fotos").addEventListener("change", (e) => {
+  adicionarArquivos(e.target.files);
+  e.target.value = "";
+});
+document.addEventListener("paste", (e) => {
+  if ($("#passo-oferta").hidden) return;
+  const arquivos = [...(e.clipboardData?.files ?? [])];
+  if (arquivos.length) {
+    e.preventDefault();
+    adicionarArquivos(arquivos);
+  }
+});
+const zona = $("#passo-oferta");
+zona.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  zona.classList.add("arrastando");
+});
+zona.addEventListener("dragleave", () => zona.classList.remove("arrastando"));
+zona.addEventListener("drop", (e) => {
+  e.preventDefault();
+  zona.classList.remove("arrastando");
+  adicionarArquivos(e.dataTransfer.files);
+});
+
 // ---------- passo 2: conferir ----------
-function abrirRascunho(p, { editando = false } = {}) {
-  rascunho = { ...p };
-  $("#titulo-passo").textContent = editando ? "editar oferta" : "confira e publique";
+function abrirRascunho(p, { editando = false, origem = "ml", motivo = "" } = {}) {
+  rascunho = { ...p, fotos: [...(p.fotos ?? [])] };
+  $("#titulo-passo").textContent = editando ? "editar oferta" : origem === "ml" ? "confira e publique" : "preencha e publique";
   $("#publicar").textContent = editando ? "salvar alterações" : "publicar na vitrine";
-  $("#previa-foto").src = p.fotos?.[0] ?? "";
+
+  const aviso = $("#aviso-origem");
+  aviso.hidden = editando;
+  aviso.className = "p-aviso" + (origem === "falhou" ? " p-aviso--erro" : "");
+  aviso.textContent =
+    origem === "ml" ? "Puxei os dados do Mercado Livre. Confira e ajuste o que quiser."
+    : origem === "falhou" ? `Não consegui puxar os dados automaticamente (${motivo}). Sem problema: anexe as fotos ou um print e preencha abaixo.`
+    : "Anexe as fotos ou um print e preencha abaixo.";
+
+  renderFotos();
   $("#campo-titulo").value = p.titulo ?? "";
-  const off = desconto(p);
-  $("#previa-preco").innerHTML = `${off ? `<s>${dinheiro(p.preco_original)}</s>` : ""}${dinheiro(p.preco)}${off ? ` <small>(-${off}%)</small>` : ""}`;
-  $("#previa-nota").textContent = p.avaliacao_media
-    ? `★ ${String(p.avaliacao_media).replace(".", ",")} · ${milhar(p.avaliacao_total ?? 0)} avaliações`
-    : "sem avaliações ainda";
-  $("#previa-fotos").textContent = `${p.fotos?.length ?? 0} foto(s) · ${p.descricao ? "com descrição" : "sem descrição"}`;
+  $("#campo-preco").value = mostrarNumero(p.preco);
+  $("#campo-preco-original").value = mostrarNumero(p.preco_original);
+  $("#campo-descricao").value = p.descricao ?? "";
+  $("#campo-nota").value = p.avaliacao_media ? mostrarNumero(Number(p.avaliacao_media), 1) : "";
+  $("#campo-avaliacoes").value = p.avaliacao_total ?? "";
   document.querySelector(`input[name="tipo"][value="${p.tipo ?? "achadinho"}"]`).checked = true;
 
   const temOutros = OUTRAS.some((l) => p[l.chave]);
@@ -145,19 +244,38 @@ $("#publicar").addEventListener("click", async () => {
 
   const tipo = document.querySelector('input[name="tipo"]:checked').value;
   const titulo = $("#campo-titulo").value.trim();
-  if (!titulo) {
-    $("#erro-publicar").textContent = "O título não pode ficar vazio.";
+  const preco = lerNumero($("#campo-preco").value);
+  let precoOriginal = lerNumero($("#campo-preco-original").value);
+  const nota = lerNumero($("#campo-nota").value);
+  const avaliacoes = lerNumero($("#campo-avaliacoes").value);
+  const problema =
+    !rascunho.fotos?.length ? "Anexe pelo menos uma foto (pode ser o print do anúncio)."
+    : !titulo ? "O título não pode ficar vazio."
+    : preco == null || preco <= 0 ? "Preencha o preço agora (ex.: 99,90)."
+    : nota != null && (nota < 0 || nota > 5) ? "A nota vai de 0 a 5."
+    : "";
+  if (problema) {
+    $("#erro-publicar").textContent = problema;
     return;
   }
+  if (precoOriginal != null && precoOriginal <= preco) precoOriginal = null;
+  const precoMudou = rascunho.preco !== preco;
   const tipoMudou = rascunho.tipo !== tipo;
   const produto = {
     ...rascunho,
     ...links,
     titulo,
+    preco,
+    preco_original: precoOriginal,
+    descricao: $("#campo-descricao").value.trim() || null,
+    avaliacao_media: nota || null,
+    avaliacao_total: nota ? Math.round(avaliacoes ?? 0) || null : null,
     tipo,
     categoria: $("#campo-categoria").value.trim() || null,
     tags: $("#campo-tags").value.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean),
   };
+  if (precoMudou) produto.preco_atualizado_em = new Date().toISOString();
+  if (produto.disponivel === undefined) produto.disponivel = true;
   if (!produto.id || tipoMudou) produto.expira_em = expiracaoPara(tipo);
   delete produto._busca;
 
