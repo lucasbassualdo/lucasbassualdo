@@ -5,7 +5,7 @@ import {
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
 } from "./dados.js";
 import {
-  LOJAS, TIPOS, CAMPANHA, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
+  LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
 } from "./comum.js";
 
@@ -550,7 +550,9 @@ function chatInicio() {
   renderAnexos();
   $("#chat-mensagens").innerHTML = "";
   $("#erro-link").textContent = "";
-  msg("bot", "Oi, Gey! ✦ Me manda o <strong>link do Mercado Livre</strong> do produto. Se quiser, anexa um <strong>print do anúncio</strong> ou uma foto 📎, ou toque no 🎤 e me conta o que sabe do produto: eu monto o anúncio pra você.");
+  msg("bot", LEITURA_AUTOMATICA_ML
+    ? "Oi, Gey! ✦ Me manda o <strong>link do Mercado Livre</strong> do produto. Se quiser, anexa um <strong>print do anúncio</strong> 📎 ou toque no 🎤 e me conta o que sabe: eu monto o anúncio pra você."
+    : "Oi, Gey! ✦ Pra montar o anúncio eu preciso de duas coisas:<br>1. o <strong>link do Mercado Livre</strong> (vai no botão de compra)<br>2. o <strong>print do anúncio</strong> 📎, ou uma foto do produto com o <strong>nome e o preço</strong> (pode escrever ou falar no 🎤)<br><br>Pode mandar tudo junto ou um de cada vez.");
 }
 
 // ---------- anexos na caixa de envio ----------
@@ -664,7 +666,10 @@ async function responder(texto, imagens) {
   if (linkML && (!chat.rascunho || chat.etapa === "link")) {
     chat.link = linkML;
     const extra = [chat.textoPendente, texto.replace(linkML, "").trim()].filter(Boolean).join("\n");
-    return criar([...chat.pendentes, ...imagens], extra);
+    const fotos = [...chat.pendentes, ...imagens];
+    // Sem leitura automática do link, só o link não basta: pede o print (ou foto + nome + preço) antes de chamar a IA.
+    if (!LEITURA_AUTOMATICA_ML && !fotos.length && !extra) return pedirPrint();
+    return criar(fotos, extra);
   }
   if (linkML && chat.rascunho) {
     chat.proximoLink = linkML;
@@ -747,7 +752,14 @@ async function responder(texto, imagens) {
     if (!texto) return repetirPergunta();
   }
   if (!chat.rascunho) return;
+  // Montando sem IA e ainda sem foto: o texto não vira "ajuste", só lembra da foto.
+  if (texto && chat.feito.manual && chat.etapa === "revisao") return proximo();
   if (texto) return ajustar(texto);
+}
+
+function pedirPrint() {
+  chat.etapa = "link";
+  msg("bot", "Link anotado ✓ Eu não consigo abrir o Mercado Livre sozinho, então agora me manda o <strong>print do anúncio</strong> 📎 (com nome e preço aparecendo).<br><br>Sem print? Manda uma <strong>foto do produto</strong> e escreve (ou fala no 🎤) o <strong>nome e o preço</strong>, por exemplo: “Vestido midi de linho, R$ 89,90”.");
 }
 
 function adicionarFotosAoRascunho(imagens) {
@@ -786,8 +798,15 @@ async function criar(imagens, texto) {
       (faltando.length ? `<p class="chat__falta">Faltou: ${faltando.map(esc).join(", ")}</p>` : ""));
     proximo();
   } catch (err) {
-    // Sem leitura automática: monta junto com ela, pergunta por pergunta, sem travar.
     pararDigitando(t);
+    // A IA funcionou, mas faltou material (só o link): continua esperando o print ou o texto, com o mesmo link.
+    if (err.status === 422) {
+      chat.etapa = "link";
+      if (imagens.length) chat.pendentes = imagens;
+      if (texto) chat.textoPendente = texto;
+      return pedirPrint();
+    }
+    // IA indisponível: monta junto com ela, pergunta por pergunta, sem travar.
     chat.pendentes = [];
     chat.textoPendente = "";
     chat.feito = { manual: true };
@@ -807,10 +826,6 @@ async function criar(imagens, texto) {
 function proximo() {
   const r = chat.rascunho;
   if (!r) return;
-  if (!r.fotos?.length) {
-    chat.etapa = "revisao";
-    return msg("bot", "Me manda uma <strong>foto do produto</strong> (ou o print do anúncio) aqui no chat 📎");
-  }
   if (!r.titulo) {
     chat.etapa = "titulo";
     return msg("bot", "Qual é o <strong>nome do produto</strong>? (ex.: Air fryer 4L digital Mondial)");
@@ -818,6 +833,10 @@ function proximo() {
   if (!r.preco) {
     chat.etapa = "preco";
     return msg("bot", "Qual é o <strong>preço agora</strong>? (ex.: 89,90)");
+  }
+  if (!r.fotos?.length) {
+    chat.etapa = "revisao";
+    return msg("bot", "Me manda uma <strong>foto do produto</strong> (ou o print do anúncio) aqui no chat 📎");
   }
   if (!chat.feito.tipo) return perguntarTipo();
   if (!categoriaValida(r.categoria)) return perguntarCategoria();
@@ -849,9 +868,11 @@ async function ajustar(pedido) {
   try {
     const { campos } = await assistenteAjustar(chat.rascunho, pedido);
     pararDigitando(t);
-    for (const k of ["titulo", "descricao", "preco", "preco_original", "avaliacao_media", "avaliacao_total", "categoria"]) {
+    for (const k of ["titulo", "descricao", "preco", "preco_original", "avaliacao_media", "avaliacao_total"]) {
       if (campos[k] !== undefined) chat.rascunho[k] = campos[k];
     }
+    // Categoria só muda se a IA devolver uma da lista; senão o chat pergunta com os botões.
+    if (campos.categoria && categoriaValida(campos.categoria)) chat.rascunho.categoria = nomeOficial(campos.categoria);
     if (Array.isArray(campos.tags) && campos.tags.length) chat.rascunho.tags = campos.tags;
     chat.etapa = etapaAntes;
     msg("bot", esc(campos.mensagem || "Pronto, ajustei.") + cartaoPrevia(chat.rascunho));

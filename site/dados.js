@@ -205,16 +205,17 @@ export async function enviarFoto(arquivo) {
 // ---------- assistente (IA) ----------
 // Traduz os erros das Edge Functions para algo que a Gey entenda.
 async function erroDaFuncao(error, nome, padrao) {
+  const status = error?.context?.status;
+  const comStatus = (e) => Object.assign(e, { status });
   try {
     const corpo = await error.context.json();
-    if (corpo?.erro) return new Error(corpo.erro);
+    if (corpo?.erro) return comStatus(new Error(corpo.erro));
   } catch {}
-  const status = error?.context?.status;
   if (error?.name === "FunctionsFetchError" || status === 404) {
-    return new Error(`a função "${nome}" ainda não está instalada no Supabase`);
+    return comStatus(new Error(`a função "${nome}" ainda não está instalada no Supabase`));
   }
-  if (status === 401 || status === 403) return new Error("sua sessão expirou: saia e entre de novo");
-  return new Error(padrao);
+  if (status === 401 || status === 403) return comStatus(new Error("sua sessão expirou: saia e entre de novo"));
+  return comStatus(new Error(padrao));
 }
 
 async function chamarAssistente(corpo) {

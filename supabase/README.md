@@ -15,7 +15,9 @@ Em Authentication > Sign In / Providers, desligue "Allow new users to sign up".
 Crie uma chave em console.anthropic.com (API Keys) e salve em Edge Functions > Secrets como `ANTHROPIC_API_KEY`.
 Custo estimado: alguns centavos por anúncio.
 
-## 2b. App do Mercado Livre (opcional, melhora os dados)
+## 2b. App do Mercado Livre (hoje indisponível)
+Por enquanto o Mercado Livre não deixa criar o app, então o link não é lido automaticamente: a Gey manda o link + o print do anúncio (ou foto + nome + preço) e a IA monta o anúncio. A atualização automática de preços só age em produtos com `ml_item_id`; sem ele, ignora o produto sem erro e sem tirá-lo da vitrine.
+Se um dia o app existir, salve os secrets abaixo e mude `LEITURA_AUTOMATICA_ML` para `true` em `site/comum.js`.
 A API do Mercado Livre exige um app (developers.mercadolivre.com.br > Criar aplicação).
 Guarde o Client ID e o Client Secret nos secrets das funções (Edge Functions > Secrets):
 - `ML_CLIENT_ID`

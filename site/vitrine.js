@@ -380,7 +380,7 @@ function abrirDetalhe(id) {
         <h2>${esc(p.titulo)}</h2>
         ${p.avaliacao_media ? `<p class="nota"><span class="estrelas">${estrelas(p.avaliacao_media)}</span> ${String(p.avaliacao_media).replace(".", ",")} <span class="nota__total">(${milhar(p.avaliacao_total ?? 0)} avaliações no Mercado Livre)</span></p>` : ""}
         <p class="preco preco--grande">${off ? `<s>${dinheiro(p.preco_original)}</s>` : ""}<strong>${dinheiro(p.preco)}</strong>${off ? ` <span class="off">-${off}%</span>` : ""}</p>
-        <p class="visto">Preço visto no Mercado Livre em ${quando(p.preco_atualizado_em)}. Nas outras lojas pode variar.</p>
+        <p class="visto">Preço conferido em ${quando(p.preco_atualizado_em)}. Pode mudar a qualquer momento e variar entre as lojas.</p>
         <p class="detalhe__onde">Escolha onde comprar</p>
         <div class="detalhe__botoes">${lojasDoProduto(p).map((l) => botaoLoja(p, l)).join("")}</div>
         <p class="detalhe__seguro">Você compra direto na loja, pelo mesmo preço e com a garantia dela.</p>

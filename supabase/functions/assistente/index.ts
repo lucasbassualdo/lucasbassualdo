@@ -18,6 +18,7 @@ const MODELO = "claude-opus-5-5";
 
 const SISTEMA = `Você é o assistente do painel da Gey, que divulga ofertas (links de afiliado) numa vitrine de achadinhos.
 Sua tarefa é montar um anúncio a partir do link do Mercado Livre, das imagens (prints do anúncio ou fotos do produto) e do texto que ela mandar.
+Você não consegue abrir o link: os dados vêm do print, das fotos e do texto (e dos "dados do Mercado Livre", quando vierem).
 
 Regras:
 - Responda sempre chamando a ferramenta "anuncio". Nunca responda só com texto.
@@ -26,7 +27,7 @@ Regras:
 - Preços em reais, como número (ex.: 1299.9).
 - Título: claro e curto (até ~70 caracteres), sem CAIXA ALTA, sem emojis, com o que o produto é e a característica principal.
 - Descrição: 2 a 4 frases simples, em português do Brasil, dizendo o que é e por que vale a pena. Sem exageros e sem promessas que o anúncio não faz.
-- Categoria: escolha exatamente uma das "categorias da vitrine" informadas, escrita igual. Só invente outra se nenhuma servir de jeito nenhum.
+- Categoria: a mensagem sempre traz a lista "Categorias da vitrine". Escolha exatamente uma delas, escrita igual à lista. Nunca crie categoria nova; se nenhuma servir, use null e cite "categoria" em "faltando".
 - Tags: 3 a 6 palavras-chave em minúsculas que alguém digitaria na busca. Se for um bom presente ou item para as festas de fim de ano, inclua a tag "natal".
 - imagens_produto: índices (começando em 0) das imagens enviadas que são FOTOS DO PRODUTO. Prints da página inteira, com textos e botões, não contam.
 - mensagem: uma frase curta e simpática para a Gey dizendo o que você encontrou e, se faltar algo, o que ela precisa mandar.`;
@@ -63,6 +64,18 @@ type Campos = {
   avaliacao_media: number | null; avaliacao_total: number | null; categoria: string | null;
   tags: string[]; imagens_produto: number[]; faltando: string[]; mensagem: string;
 };
+
+const normal = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+
+// Garante que a categoria é uma da tabela (aceita diferença de acento/maiúscula e nome parcial).
+function categoriaDaLista(nome: string | null | undefined, lista: string[]): string | null {
+  if (!nome) return null;
+  if (!lista.length) return nome;
+  const n = normal(nome);
+  return lista.find((c) => normal(c) === n) ??
+    lista.find((c) => n.includes(normal(c)) || normal(c).includes(n)) ??
+    null;
+}
 
 function validar(x: any): Campos | null {
   if (!x || typeof x !== "object" || typeof x.mensagem !== "string" || !Array.isArray(x.tags)) return null;
@@ -133,6 +146,7 @@ Deno.serve(async (req: Request) => {
         {
           type: "text",
           text:
+            `Categorias da vitrine (escolha exatamente uma destas): ${categorias.join(", ") || "nenhuma cadastrada"}\n\n` +
             `Este é o anúncio atual (JSON):\n${JSON.stringify({
               titulo: atual.titulo, descricao: atual.descricao, preco: atual.preco, preco_original: atual.preco_original,
               avaliacao_media: atual.avaliacao_media, avaliacao_total: atual.avaliacao_total, categoria: atual.categoria, tags: atual.tags,
@@ -141,6 +155,7 @@ Deno.serve(async (req: Request) => {
             `imagens_produto deve ser uma lista vazia. Em "mensagem", confirme o que mudou.`,
         },
       ]);
+      campos.categoria = categoriaDaLista(campos.categoria, categorias) ?? categoriaDaLista(atual.categoria, categorias);
       return resposta({ campos });
     }
 
@@ -177,10 +192,12 @@ Deno.serve(async (req: Request) => {
       },
     ];
     if (!imagens.length && !ml && !String(corpo.texto ?? "").trim()) {
-      return resposta({ erro: "Não consegui ler o link sozinho. Me manda um print do anúncio ou escreve o nome e o preço." }, 422);
+      return resposta({ erro: "Só com o link eu não consigo: me manda o print do anúncio, ou uma foto com o nome e o preço." }, 422);
     }
 
     const campos = await perguntarAoClaude(conteudo);
+    campos.categoria = categoriaDaLista(campos.categoria, categorias) ?? categoriaDaLista(ml?.categoria, categorias);
+    if (!campos.categoria && !campos.faltando.includes("categoria")) campos.faltando.push("categoria");
     const fotosProduto = campos.imagens_produto.filter((i) => i >= 0 && i < imagens.length).map((i) => imagens[i]);
     const fotos = [...(ml?.fotos ?? []), ...fotosProduto];
     if (!fotos.length) fotos.push(...imagens); // só prints: usa o print até ela mandar uma foto
@@ -195,7 +212,7 @@ Deno.serve(async (req: Request) => {
         preco_original: ml?.preco_original ?? campos.preco_original,
         avaliacao_media: ml?.avaliacao_media ?? campos.avaliacao_media,
         avaliacao_total: ml?.avaliacao_total ?? campos.avaliacao_total,
-        categoria: campos.categoria ?? ml?.categoria ?? null,
+        categoria: campos.categoria,
         tags: campos.tags.length ? campos.tags : (ml?.tags ?? []),
         fotos,
         disponivel: ml?.disponivel ?? true,
