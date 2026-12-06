@@ -1,13 +1,14 @@
 import {
   modoDemo, resetarDemo, sessaoAtual, entrar, sair,
   listarTodos, importarDoMercadoLivre, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
-  assistenteCriar, assistenteAjustar, avisoFotos,
+  assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
 } from "./dados.js";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
 } from "./comum.js";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js";
 
 const $ = (s) => document.querySelector(s);
 const OUTRAS = LOJAS.filter((l) => l.id !== "ml");
@@ -192,13 +193,9 @@ function abrirRascunho(p, { editando = false, origem = "ml", motivo = "" } = {})
     campo.value = p[l.chave] ?? "";
     campo.classList.remove("invalido");
   }
-  const nomes = nomesCategorias();
-  const atual = p.categoria && !categoriaValida(p.categoria) ? p.categoria : null;
-  $("#campo-categoria").innerHTML =
-    `<option value="">escolha a categoria</option>` +
-    nomes.map((c) => `<option>${esc(c)}</option>`).join("") +
-    (atual ? `<option>${esc(atual)}</option>` : "");
-  $("#campo-categoria").value = p.categoria ? (atual ?? nomeOficial(p.categoria)) : "";
+  catEscolhida = p.categoria ? (categoriaValida(p.categoria) ? nomeOficial(p.categoria) : p.categoria) : "";
+  $("#form-cat-rapida").hidden = true;
+  renderEscolhaCategoria();
   $("#campo-campanha").checked = naCampanha(p);
   $("#linha-campanha").hidden = !campanhaAtiva() && !naCampanha(p);
   $("#campo-tags").value = (p.tags ?? []).filter((t) => semAcento(t) !== CAMPANHA.tag).join(", ");
@@ -208,6 +205,54 @@ function abrirRascunho(p, { editando = false, origem = "ml", motivo = "" } = {})
   $("#passo-oferta").hidden = false;
   $("#passo-oferta").scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+// ---------- categoria no formulário: botões + criar nova ----------
+let catEscolhida = "";
+
+function renderEscolhaCategoria() {
+  const nomes = nomesCategorias();
+  const extra = catEscolhida && !nomes.includes(catEscolhida) ? [catEscolhida] : [];
+  $("#campo-categoria").innerHTML =
+    [...nomes, ...extra].map((c) =>
+      `<button type="button" role="radio" aria-checked="${c === catEscolhida}" class="${c === catEscolhida ? "ativo" : ""}" data-escolher-cat="${esc(c)}">${esc(c)}</button>`).join("") +
+    `<button type="button" class="p-escolha-cat__nova" data-escolher-cat="+">+ nova categoria</button>`;
+}
+
+$("#campo-categoria").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-escolher-cat]");
+  if (!b) return;
+  if (b.dataset.escolherCat === "+") {
+    $("#form-cat-rapida").hidden = false;
+    $("#cat-rapida").focus();
+    return;
+  }
+  catEscolhida = b.dataset.escolherCat;
+  renderEscolhaCategoria();
+});
+
+// Cria a categoria na tabela (aparece no menu da vitrine) e devolve o nome oficial.
+async function criarCategoria(nome) {
+  nome = nome.trim().replace(/\s+/g, " ");
+  if (!nome) throw new Error("Escreve o nome da categoria.");
+  if (categoriaValida(nome)) return nomeOficial(nome);
+  const ordem = (categorias.at(-1)?.ordem ?? 0) + 10;
+  await salvarCategoria({ nome, ordem, ativa: true, imagem: null });
+  await carregarCategorias();
+  return nomeOficial(nome);
+}
+
+$("#form-cat-rapida").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    catEscolhida = await criarCategoria($("#cat-rapida").value);
+    $("#cat-rapida").value = "";
+    $("#form-cat-rapida").hidden = true;
+    renderEscolhaCategoria();
+    toast(`Categoria “${catEscolhida}” criada ✦`);
+  } catch (err) {
+    toast(err.message);
+  }
+});
 
 function marcarOutros(sim) {
   document.querySelectorAll("[data-outros]").forEach((b) => b.classList.toggle("ativo", (b.dataset.outros === "sim") === sim));
@@ -255,7 +300,7 @@ $("#publicar").addEventListener("click", async () => {
   const problema =
     !rascunho.fotos?.length ? "Anexe pelo menos uma foto (pode ser o print do anúncio)."
     : !titulo ? "O título não pode ficar vazio."
-    : !$("#campo-categoria").value ? "Escolha a categoria."
+    : !catEscolhida ? "Escolha a categoria (ou crie uma nova)."
     : preco == null || preco <= 0 ? "Preencha o preço agora (ex.: 99,90)."
     : nota != null && (nota < 0 || nota > 5) ? "A nota vai de 0 a 5."
     : "";
@@ -276,7 +321,7 @@ $("#publicar").addEventListener("click", async () => {
     avaliacao_media: nota || null,
     avaliacao_total: nota ? Math.round(avaliacoes ?? 0) || null : null,
     tipo,
-    categoria: $("#campo-categoria").value.trim() || null,
+    categoria: catEscolhida || null,
     tags: comCampanha($("#campo-tags").value.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean), $("#campo-campanha").checked),
   };
   if (precoMudou) produto.preco_atualizado_em = new Date().toISOString();
@@ -506,7 +551,7 @@ function msg(quem, html, chips = []) {
   el.innerHTML =
     `<div class="chat__bolha">${html}</div>` +
     (chips.length
-      ? `<div class="chat__chips">${chips.map((c) => `<button type="button" data-chip="${esc(c.acao)}" class="${c.principal ? "principal" : ""}">${esc(c.texto)}</button>`).join("")}</div>`
+      ? `<div class="chat__chips">${chips.map((c) => `<button type="button" data-chip="${esc(c.acao)}" class="${c.principal ? "principal" : ""}${c.ativo ? " ativo" : ""}${c.perigo ? " perigo" : ""}">${esc(c.texto)}</button>`).join("")}</div>`
       : "");
   $("#chat-mensagens").appendChild(el);
   rolarChat();
@@ -552,7 +597,7 @@ function chatInicio() {
   $("#erro-link").textContent = "";
   msg("bot", LEITURA_AUTOMATICA_ML
     ? "Oi, Gey! ✦ Me manda o <strong>link do Mercado Livre</strong> do produto. Se quiser, anexa um <strong>print do anúncio</strong> 📎 ou toque no 🎤 e me conta o que sabe: eu monto o anúncio pra você."
-    : "Oi, Gey! ✦ Pra montar o anúncio eu preciso de duas coisas:<br>1. o <strong>link do Mercado Livre</strong> (vai no botão de compra)<br>2. o <strong>print do anúncio</strong> 📎, ou uma foto do produto com o <strong>nome e o preço</strong> (pode escrever ou falar no 🎤)<br><br>Pode mandar tudo junto ou um de cada vez.");
+    : "Oi, Gey! ✦ Pra montar o anúncio eu preciso de duas coisas:<br>1. o <strong>link do Mercado Livre</strong> (vai no botão de compra)<br>2. o <strong>print do anúncio</strong> 📎, ou uma foto do produto com o <strong>nome e o preço</strong> (pode escrever ou falar no 🎤)<br><br>Pode mandar tudo junto ou um de cada vez.<br><br>Também cuido dos anúncios que já estão no ar: é só pedir, por exemplo “muda o preço do vestido para 79,90”, “pausa a air fryer”, “coloca o fone no Natal”, “exclui a garrafa” ou “lista as promos do dia”.");
 }
 
 // ---------- anexos na caixa de envio ----------
@@ -679,6 +724,10 @@ async function responder(texto, imagens) {
     ]);
   }
 
+  // Pedido sobre anúncios já publicados (editar, pausar, excluir, listar...)
+  if (chat.etapa === "gestao-qual" && texto) return gerenciar(`${chat.gestaoTexto} ${texto}`, chat.gestaoImagens ?? []);
+  if (!chat.rascunho && !chat.link && texto && pareceGestao(texto)) return gerenciar(texto, imagens);
+
   if (chat.etapa === "link") {
     if (chat.link && (imagens.length || texto)) return criar([...chat.pendentes, ...imagens], [chat.textoPendente, texto].filter(Boolean).join("\n"));
     if (imagens.length) chat.pendentes.push(...imagens);
@@ -720,6 +769,16 @@ async function responder(texto, imagens) {
       msg("bot", `Categoria: <strong>${esc(achada)}</strong> ✓`);
       return proximo();
     }
+    chat.catProposta = texto.trim().slice(0, 40);
+    return msg("bot", `Não tenho a categoria “${esc(chat.catProposta)}”. Quer que eu crie?`, [
+      { texto: `criar “${chat.catProposta}”`, acao: "cat-criar", principal: true },
+      { texto: "escolher da lista", acao: "cat-lista" },
+    ]);
+  }
+
+  if (chat.etapa === "nova-categoria" && texto) {
+    chat.catProposta = texto.trim().slice(0, 40);
+    return acao("cat-criar");
   }
 
   if (chat.etapa === "links") {
@@ -850,7 +909,8 @@ function perguntarCategoria() {
   chat.etapa = "categoria";
   const sugestao = chat.rascunho.categoria ? ` (a IA sugeriu “${esc(chat.rascunho.categoria)}”, que não está na lista)` : "";
   msg("bot", `Em qual <strong>categoria</strong> ele entra?${sugestao}`,
-    nomesCategorias().map((c) => ({ texto: c, acao: "cat:" + c })));
+    [...nomesCategorias().map((c) => ({ texto: c, acao: "cat:" + c, ativo: c === chat.rascunho.categoria })),
+     { texto: "+ criar nova categoria", acao: "cat-nova" }]);
 }
 
 function perguntarCampanha() {
@@ -908,6 +968,7 @@ function confirmar() {
     `<p class="chat__dica">Quer mudar algo? É só escrever, por exemplo: “troca o título para…” ou “o preço é 79,90”.</p>`,
     [
       { texto: "publicar na vitrine", acao: "publicar", principal: true },
+      { texto: "trocar categoria", acao: "trocar-cat" },
       { texto: "editar detalhes", acao: "editar" },
       { texto: "descartar", acao: "descartar" },
     ]);
@@ -921,6 +982,7 @@ function repetirPergunta() {
 }
 
 async function acao(a) {
+  if (a.startsWith("g-")) return acaoGestao(a);
   if (!chat.rascunho && !["novo", "manual"].includes(a)) return;
   if (a.startsWith("tipo:")) {
     chat.rascunho.tipo = a.slice(5);
@@ -929,6 +991,21 @@ async function acao(a) {
   }
   if (a.startsWith("cat:")) {
     chat.rascunho.categoria = a.slice(4);
+    return proximo();
+  }
+  if (a === "cat-nova") {
+    chat.etapa = "nova-categoria";
+    return msg("bot", "Qual o nome da nova categoria? (ex.: Pets)");
+  }
+  if (a === "cat-lista" || a === "trocar-cat") return perguntarCategoria();
+  if (a === "cat-criar") {
+    try {
+      chat.rascunho.categoria = await criarCategoria(chat.catProposta);
+      msg("bot", `Criei a categoria <strong>${esc(chat.rascunho.categoria)}</strong> ✓ Ela já aparece no menu da vitrine.`);
+    } catch (err) {
+      msg("bot", esc(err.message));
+      return perguntarCategoria();
+    }
     return proximo();
   }
   if (a.startsWith("campanha:")) {
@@ -1032,4 +1109,206 @@ if (Reconhecimento) {
     $("#chat-mic").classList.add("gravando");
     $("#chat-ouvindo").hidden = false;
   });
+}
+
+
+// =====================================================================
+// Gestão dos anúncios publicados pelo chat
+// =====================================================================
+function situacaoCurta(p) {
+  if (!p.disponivel) return "fora do ar no ML";
+  if (!p.ativo) return "pausado";
+  if (p.expira_em && new Date(p.expira_em) < new Date()) return "vencido";
+  return "no ar";
+}
+
+function resumoParaIA() {
+  return todos.slice(0, 300).map((p) => ({
+    id: p.id, titulo: p.titulo, preco: p.preco, preco_original: p.preco_original, categoria: p.categoria,
+    tipo: p.tipo, situacao: situacaoCurta(p), natal: naCampanha(p),
+    lojas: LOJAS.filter((l) => p[l.chave]).map((l) => l.id),
+  }));
+}
+
+function linhaProduto(p) {
+  return `<div class="chat__item"><img src="${esc(p.fotos?.[0] ?? "")}" alt=""><div><strong>${esc(p.titulo)}</strong><br><small>${dinheiro(p.preco)} · ${esc(p.categoria ?? "sem categoria")} · ${TIPOS[p.tipo]?.nome ?? ""} · ${situacaoCurta(p)}</small></div></div>`;
+}
+
+const AJUDA_GESTAO = "Posso <strong>editar</strong> (preço, título, descrição, categoria, tipo, links, fotos), <strong>pausar</strong>, <strong>reativar</strong>, <strong>renovar</strong>, <strong>excluir</strong> ou <strong>listar</strong> anúncios. Ex.: “muda o preço do vestido para 79,90”.";
+
+async function gerenciar(texto, imagens) {
+  chat.etapa = "ocupado";
+  const t = digitando("procurando o anúncio");
+  let r, aviso = "";
+  try {
+    r = await assistenteGerenciar(texto, resumoParaIA(), imagens.length);
+  } catch (err) {
+    r = interpretarLocal(texto, todos);
+    if (!err.local) aviso = `<p class="chat__falta">(a IA não respondeu: ${esc(err.message)}. Entendi do meu jeito, confira antes de confirmar.)</p>`;
+  }
+  pararDigitando(t);
+  chat.etapa = "link";
+  chat.gestaoTexto = null;
+  r.alteracoes = { ...alteracoesVazias(), ...(r.alteracoes ?? {}) };
+  const ids = new Set(todos.map((p) => p.id));
+  r.produto_ids = (r.produto_ids ?? []).filter((id) => ids.has(id));
+  const alvos = r.produto_ids.map((id) => todos.find((p) => p.id === id));
+
+  if (r.acao === "novo_anuncio") {
+    chat.textoPendente = [chat.textoPendente, texto].filter(Boolean).join("\n");
+    if (imagens.length) chat.pendentes.push(...imagens);
+    return msg("bot", "Entendi que é um anúncio novo ✓ Me manda o <strong>link do Mercado Livre</strong> dele.");
+  }
+  if (r.acao === "listar") {
+    if (!alvos.length) return msg("bot", (r.mensagem ? esc(r.mensagem) + "<br>" : "") + "Não achei nenhum anúncio assim." + aviso);
+    return msg("bot",
+      `${esc(r.mensagem || `Achei ${alvos.length} ${alvos.length === 1 ? "anúncio" : "anúncios"}:`)}${aviso}` +
+      alvos.slice(0, 15).map(linhaProduto).join("") +
+      (alvos.length > 15 ? `<p class="chat__falta">e mais ${alvos.length - 15}. Use a busca da lista “Na vitrine”.</p>` : "") +
+      `<p class="chat__dica">Quer mexer em algum? É só pedir.</p>`);
+  }
+  if (r.acao === "nenhuma" || !ACOES_COM_ALVO.includes(r.acao)) {
+    return msg("bot", esc(r.mensagem || "Não entendi o que fazer.") + "<br><br>" + AJUDA_GESTAO + aviso);
+  }
+  if (!alvos.length) {
+    chat.etapa = "gestao-qual";
+    chat.gestaoTexto = texto;
+    chat.gestaoImagens = imagens;
+    return msg("bot", esc(r.pergunta || "De qual anúncio você está falando? Escreve uma parte do nome.") + aviso);
+  }
+  // Várias opções para um pedido de um produto só: pergunta qual
+  const variosPermitidos = r.varios || /\b(todos|todas)\b/i.test(texto);
+  if (alvos.length > 1 && !variosPermitidos) {
+    chat.gestao = { ...r, imagens };
+    return msg("bot", "Achei mais de um. Qual deles?" + aviso + alvos.slice(0, 8).map(linhaProduto).join(""),
+      [...alvos.slice(0, 8).map((p) => ({ texto: p.titulo.slice(0, 40), acao: "g-um:" + p.id })),
+       ...(alvos.length > 1 ? [{ texto: `todos (${alvos.length})`, acao: "g-todos" }] : []),
+       { texto: "cancelar", acao: "g-cancelar" }]);
+  }
+  chat.gestao = { ...r, imagens };
+  return confirmarGestao(aviso);
+}
+
+const ACOES_COM_ALVO = ["editar", "pausar", "reativar", "excluir", "renovar", "abrir_formulario"];
+const VERBO = { pausar: "Pausar (sai da vitrine, dá pra voltar depois)", reativar: "Voltar para a vitrine", excluir: "Excluir de vez", renovar: "Renovar o prazo" };
+
+function confirmarGestao(aviso = "") {
+  const g = chat.gestao;
+  const alvos = g.produto_ids.map((id) => todos.find((p) => p.id === id)).filter(Boolean);
+  if (g.acao === "abrir_formulario") {
+    if (alvos.length === 1) {
+      msg("bot", `Abrindo “${esc(alvos[0].titulo)}” no formulário 👇`);
+      return abrirRascunho(alvos[0], { editando: true });
+    }
+  }
+  let corpo = "";
+  if (g.acao === "editar") {
+    const blocos = alvos.map((p) => {
+      const linhas = descreverMudancas(p, g.alteracoes, { fotos: g.imagens.length });
+      return linhas.length ? `${linhaProduto(p)}<ul class="chat__mudancas">${linhas.map((l) => `<li>${l}</li>`).join("")}</ul>` : "";
+    }).filter(Boolean);
+    if (!blocos.length) {
+      chat.gestao = null;
+      return msg("bot", "Não vi nada para mudar nesse pedido. Me diz o que quer trocar (preço, título, categoria…)." + aviso,
+        alvos.length === 1 ? [{ texto: "abrir no formulário", acao: "g-form:" + alvos[0].id }] : []);
+    }
+    corpo = `${esc(g.mensagem || "Vou fazer estas mudanças:")}${blocos.join("")}`;
+  } else {
+    corpo = `<strong>${VERBO[g.acao]}</strong>:${alvos.map(linhaProduto).join("")}`;
+  }
+  chat.etapa = "gestao-confirmar";
+  msg("bot", corpo + aviso, [
+    { texto: g.acao === "excluir" ? "sim, excluir" : "confirmar", acao: "g-confirmar", principal: g.acao !== "excluir", perigo: g.acao === "excluir" },
+    ...(alvos.length === 1 && g.acao !== "excluir" ? [{ texto: "abrir no formulário", acao: "g-form:" + alvos[0].id }] : []),
+    { texto: "cancelar", acao: "g-cancelar" },
+  ]);
+}
+
+async function aplicarEdicao(p, alt, imagens) {
+  const c = {};
+  if (alt.titulo) c.titulo = alt.titulo.trim().slice(0, 140);
+  if (alt.descricao) c.descricao = alt.descricao.trim();
+  if (alt.preco != null) { c.preco = alt.preco; c.preco_atualizado_em = new Date().toISOString(); }
+  const preco = c.preco ?? p.preco;
+  if (alt.preco_original != null) c.preco_original = alt.preco_original > preco ? alt.preco_original : null;
+  else if (c.preco != null && p.preco_original != null && p.preco_original <= c.preco) c.preco_original = null;
+  if (alt.criar_categoria) c.categoria = await criarCategoria(alt.criar_categoria);
+  else if (alt.categoria) {
+    if (!categoriaValida(alt.categoria)) throw new Error(`A categoria “${alt.categoria}” não existe. Peça para criar ou escolha uma da lista.`);
+    c.categoria = nomeOficial(alt.categoria);
+  }
+  if (alt.tipo && TIPOS[alt.tipo]) { c.tipo = alt.tipo; c.expira_em = expiracaoPara(alt.tipo); }
+  let tags = [...(p.tags ?? [])];
+  if (alt.natal != null) tags = comCampanha(tags, alt.natal);
+  if (alt.tags_adicionar?.length) tags = [...new Set([...tags, ...alt.tags_adicionar.map((x) => x.toLowerCase().trim()).filter(Boolean)])];
+  if (alt.tags_remover?.length) tags = tags.filter((x) => !alt.tags_remover.some((r) => semAcento(r) === semAcento(x)));
+  if (JSON.stringify(tags) !== JSON.stringify(p.tags ?? [])) c.tags = tags;
+  for (const l of OUTRAS) {
+    const v = alt[l.chave];
+    if (v) {
+      if (!linkValido(v, l)) throw new Error(`O link informado para ${l.nome} não é da ${l.nome}.`);
+      c[l.chave] = v;
+    }
+    if ((alt.remover_links ?? []).includes(l.id)) c[l.chave] = null;
+  }
+  if (imagens.length && alt.fotos) {
+    const atuais = p.fotos ?? [];
+    c.fotos = alt.fotos === "substituir" ? [...imagens] : alt.fotos === "capa" ? [...imagens, ...atuais] : [...atuais, ...imagens];
+  }
+  if (!Object.keys(c).length) return false;
+  await atualizarCampos(p.id, c);
+  return true;
+}
+
+async function acaoGestao(a) {
+  const g = chat.gestao;
+  if (a === "g-cancelar") {
+    chat.gestao = null;
+    chat.etapa = "link";
+    return msg("bot", "Cancelado, não mexi em nada ✓");
+  }
+  if (a.startsWith("g-form:")) {
+    const p = todos.find((x) => x.id === a.slice(7));
+    chat.gestao = null;
+    chat.etapa = "link";
+    if (p) abrirRascunho(p, { editando: true });
+    return;
+  }
+  if (!g) return;
+  if (a.startsWith("g-um:")) {
+    g.produto_ids = [a.slice(5)];
+    return confirmarGestao();
+  }
+  if (a === "g-todos") {
+    g.varios = true;
+    return confirmarGestao();
+  }
+  if (a !== "g-confirmar") return;
+  chat.etapa = "ocupado";
+  const t = digitando("salvando");
+  const alvos = g.produto_ids.map((id) => todos.find((p) => p.id === id)).filter(Boolean);
+  const feitos = [], erros = [];
+  for (const p of alvos) {
+    try {
+      if (g.acao === "editar") { if (await aplicarEdicao(p, g.alteracoes, g.imagens ?? [])) feitos.push(p.titulo); }
+      else if (g.acao === "pausar") { await atualizarCampos(p.id, { ativo: false }); feitos.push(p.titulo); }
+      else if (g.acao === "reativar") {
+        const vencido = p.expira_em && new Date(p.expira_em) < new Date();
+        await atualizarCampos(p.id, { ativo: true, ...(vencido ? { expira_em: expiracaoPara(p.tipo) } : {}) });
+        feitos.push(p.titulo);
+      } else if (g.acao === "renovar") { await atualizarCampos(p.id, { ativo: true, expira_em: expiracaoPara(p.tipo) }); feitos.push(p.titulo); }
+      else if (g.acao === "excluir") { await excluirProduto(p.id); feitos.push(p.titulo); }
+    } catch (err) {
+      erros.push(`${p.titulo}: ${err.message}`);
+    }
+  }
+  pararDigitando(t);
+  chat.gestao = null;
+  chat.etapa = "link";
+  await carregarLista();
+  const verbo = { editar: "Atualizado", pausar: "Pausado", reativar: "De volta na vitrine", renovar: "Renovado", excluir: "Excluído" }[g.acao];
+  msg("bot",
+    (feitos.length ? `${verbo} ✓ ${feitos.map((x) => `<br>• ${esc(x)}`).join("")}` : "Nada foi alterado.") +
+    (erros.length ? `<p class="chat__falta">Não consegui: ${erros.map(esc).join("; ")}</p>` : "") +
+    `<p class="chat__dica">Mais alguma coisa? Pode pedir outra mudança ou mandar o próximo link.</p>`);
 }

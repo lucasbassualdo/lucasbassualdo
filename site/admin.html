@@ -81,7 +81,14 @@
 
       <label class="p-campo">descrição <small>(opcional)</small> <textarea id="campo-descricao" rows="4" placeholder="o que é, pra quem é, por que vale a pena"></textarea></label>
 
-      <label class="p-campo">categoria <select id="campo-categoria"></select></label>
+      <div class="p-campo">
+        <p class="p-rotulo">categoria <small>(toque para escolher)</small></p>
+        <div class="p-escolha-cat" id="campo-categoria" role="radiogroup" aria-label="categoria"></div>
+        <form class="p-nova-cat p-nova-cat--form" id="form-cat-rapida" hidden>
+          <input id="cat-rapida" placeholder="nome da nova categoria" aria-label="nome da nova categoria">
+          <button class="p-botao" type="submit">criar</button>
+        </form>
+      </div>
       <label class="p-check" id="linha-campanha"><input type="checkbox" id="campo-campanha"> <span>Entra no especial <strong>Natal &amp; Ano Novo</strong> da vitrine</span></label>
 
       <details class="p-grupo p-mais" id="mais-detalhes">

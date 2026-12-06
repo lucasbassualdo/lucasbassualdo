@@ -239,6 +239,13 @@ export async function assistenteCriar({ link, imagens, texto }) {
   return chamarAssistente({ modo: "criar", link, imagens, texto });
 }
 
+// Interpreta um pedido de gestão ("muda o preço do vestido", "pausa a air fryer") sobre os anúncios publicados.
+export async function assistenteGerenciar(pedido, produtos, imagens) {
+  if (modoDemo) throw Object.assign(new Error("modo demonstração"), { local: true });
+  const data = await chamarAssistente({ modo: "gerenciar", pedido, produtos, imagens });
+  return data.gestao;
+}
+
 export async function assistenteAjustar(rascunho, pedido) {
   if (modoDemo) {
     await new Promise((r) => setTimeout(r, 600));

@@ -188,3 +188,20 @@ details[open] > .p-cats__titulo::after { content: "▴"; }
   .p-cat__n { grid-column: 2; }
   .p-cat__acoes { grid-column: 1 / -1; }
 }
+
+/* Categoria com botões (formulário e chat) */
+.p-escolha-cat { display: flex; flex-wrap: wrap; gap: .4rem; }
+.p-escolha-cat button { border: 1.5px solid var(--linha); border-radius: 999px; padding: .45rem .9rem; font-size: .86rem; color: var(--texto); background: #fff; }
+.p-escolha-cat button:hover { border-color: var(--bordo); }
+.p-escolha-cat button.ativo { background: var(--bordo); border-color: var(--bordo); color: #fff; font-weight: 600; }
+.p-escolha-cat .p-escolha-cat__nova { border-style: dashed; color: var(--bordo); font-weight: 600; }
+.p-nova-cat--form { margin-top: .6rem; }
+.chat__chips button.ativo { background: var(--blush); }
+.chat__chips button.perigo { background: #B3261E; border-color: #B3261E; color: #fff; }
+
+/* Gestão pelo chat */
+.chat__item { display: grid; grid-template-columns: 44px 1fr; gap: .6rem; align-items: center; margin-top: .5rem; padding: .45rem; border-radius: 10px; background: var(--creme-claro); border: 1px solid var(--linha); }
+.chat__item img { width: 44px; height: 44px; object-fit: contain; background: #fff; border-radius: 6px; }
+.chat__item small { color: var(--texto-suave); }
+.chat__mudancas { margin: .4rem 0 .2rem 1.1rem; font-size: .88rem; }
+.chat__mudancas li { margin: .15rem 0; }

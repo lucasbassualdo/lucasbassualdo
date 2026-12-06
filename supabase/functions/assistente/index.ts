@@ -1,6 +1,7 @@
 // Assistente do painel: lê o link do Mercado Livre, os prints/fotos e o texto da Gey e monta o anúncio.
 // modo "criar": { modo, link, imagens: [url], texto }
 // modo "ajustar": { modo, rascunho, pedido }
+// modo "gerenciar": { modo, pedido, produtos: [resumo], imagens: n }  -> pedidos sobre anúncios publicados
 // Secrets: ANTHROPIC_API_KEY (obrigatório). ML_CLIENT_ID / ML_CLIENT_SECRET (opcionais, melhoram os dados).
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -83,6 +84,17 @@ function validar(x: any): Campos | null {
 }
 
 async function perguntarAoClaude(conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[]): Promise<Campos> {
+  const campos = validar(await chamarFerramenta(conteudo, SISTEMA, FERRAMENTA));
+  if (!campos) throw new Error("A IA não devolveu o anúncio. Tente de novo.");
+  return campos;
+}
+
+// Chama o Claude obrigando a resposta a vir pela ferramenta indicada; devolve o input dela.
+async function chamarFerramenta(
+  conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[],
+  sistema: string,
+  ferramenta: { name: string } & Record<string, unknown>,
+): Promise<unknown> {
   const client = new Anthropic();
   let resp;
   try {
@@ -92,8 +104,8 @@ async function perguntarAoClaude(conteudo: Anthropic.Beta.Messages.BetaContentBl
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "medium" },
-      system: SISTEMA,
-      tools: [FERRAMENTA],
+      system: sistema,
+      tools: [ferramenta as unknown as Anthropic.Beta.Messages.BetaTool],
       tool_choice: { type: "auto" },
       messages: [{ role: "user", content: conteudo }],
     });
@@ -106,10 +118,104 @@ async function perguntarAoClaude(conteudo: Anthropic.Beta.Messages.BetaContentBl
   }
   if (resp.stop_reason === "refusal") throw new Error("A IA não quis processar esse conteúdo.");
   if (resp.stop_reason === "max_tokens") throw new Error("A resposta da IA ficou incompleta. Tente de novo.");
-  const bloco = resp.content.find((b) => b.type === "tool_use" && b.name === "anuncio");
-  const campos = bloco && bloco.type === "tool_use" ? validar(bloco.input) : null;
-  if (!campos) throw new Error("A IA não devolveu o anúncio. Tente de novo.");
-  return campos;
+  const bloco = resp.content.find((b) => b.type === "tool_use" && b.name === ferramenta.name);
+  if (!bloco || bloco.type !== "tool_use") throw new Error("A IA não respondeu no formato esperado. Tente de novo.");
+  return bloco.input;
+}
+
+// ---------- modo "gerenciar": pedidos sobre anúncios já publicados ----------
+const SISTEMA_GESTAO = `Você é o assistente do painel da Gey, que publica ofertas (links de afiliado) numa vitrine.
+Ela vai pedir mudanças em anúncios que JÁ ESTÃO publicados. Você recebe a lista de anúncios (com id) e o pedido.
+Responda sempre chamando a ferramenta "gestao". Nunca responda só com texto.
+
+Ações:
+- editar: mudar título, descrição, preço, preço antes (preco_original), categoria, tipo (dia = promo do dia, semana = promo da semana, achadinho), especial de Natal (natal true/false), tags, links de Amazon/Shopee/TikTok (ou remover esses botões), fotos (quando ela anexar imagens: "adicionar", "substituir" todas ou "capa" para a nova virar a primeira).
+- pausar (tirar da vitrine sem apagar), reativar (voltar pra vitrine), renovar (renovar o prazo de promo vencida), excluir (apagar de vez).
+- listar: mostrar anúncios que combinam com o pedido (ex.: "quais estão pausados", "lista as promos do dia"). Ponha os ids em produto_ids.
+- abrir_formulario: quando ela quer editar algo que não dá para dizer em uma frase, ou pede "abre o anúncio X".
+- novo_anuncio: quando o texto é, na verdade, a descrição de um produto novo para cadastrar.
+- nenhuma: quando não dá para entender; explique em "mensagem" o que você pode fazer.
+
+Regras:
+- produto_ids só com ids da lista recebida. Identifique o produto pelo nome, mesmo que ela escreva parcial ou com erros.
+- Se o pedido servir para mais de um anúncio e ela não disse "todos", ponha os candidatos em produto_ids e varios = false; o painel pergunta qual. Se ela pediu claramente vários ("todos os de Natal"), varios = true.
+- Se não achar o anúncio, produto_ids vazio e escreva em "pergunta" uma pergunta curta.
+- Em "alteracoes", preencha só o que ela pediu para mudar; o resto fica null ou lista vazia. Nunca invente valores.
+- Preços em reais como número (79,90 → 79.9).
+- Categoria: use exatamente uma das "categorias da vitrine". Se ela pedir uma categoria que não existe, ou pedir para criar, ponha o nome em criar_categoria (e categoria null).
+- Links: só copie links que ela escreveu.
+- "mensagem": frase curta em português do Brasil confirmando o que você entendeu.`;
+
+const NULO_TXT = { type: ["string", "null"] } as const;
+const NULO_NUM = { type: ["number", "null"] } as const;
+const FERRAMENTA_GESTAO = {
+  name: "gestao",
+  description: "Devolve a ação a aplicar nos anúncios publicados.",
+  strict: true,
+  input_schema: {
+    type: "object",
+    properties: {
+      acao: { type: "string", enum: ["editar", "pausar", "reativar", "excluir", "renovar", "listar", "abrir_formulario", "novo_anuncio", "nenhuma"] },
+      produto_ids: { type: "array", items: { type: "string" } },
+      varios: { type: "boolean" },
+      alteracoes: {
+        type: "object",
+        properties: {
+          titulo: NULO_TXT, descricao: NULO_TXT, preco: NULO_NUM, preco_original: NULO_NUM,
+          categoria: NULO_TXT, criar_categoria: NULO_TXT,
+          tipo: { anyOf: [{ type: "string", enum: ["dia", "semana", "achadinho"] }, { type: "null" }] },
+          natal: { type: ["boolean", "null"] },
+          tags_adicionar: { type: "array", items: { type: "string" } },
+          tags_remover: { type: "array", items: { type: "string" } },
+          link_amazon: NULO_TXT, link_shopee: NULO_TXT, link_tiktok: NULO_TXT,
+          remover_links: { type: "array", items: { type: "string", enum: ["amazon", "shopee", "tiktok"] } },
+          fotos: { anyOf: [{ type: "string", enum: ["adicionar", "substituir", "capa"] }, { type: "null" }] },
+        },
+        required: [
+          "titulo", "descricao", "preco", "preco_original", "categoria", "criar_categoria", "tipo", "natal",
+          "tags_adicionar", "tags_remover", "link_amazon", "link_shopee", "link_tiktok", "remover_links", "fotos",
+        ],
+        additionalProperties: false,
+      },
+      mensagem: { type: "string" },
+      pergunta: NULO_TXT,
+    },
+    required: ["acao", "produto_ids", "varios", "alteracoes", "mensagem", "pergunta"],
+    additionalProperties: false,
+  },
+} as const;
+
+async function gerenciar(corpo: any, categorias: string[]) {
+  const produtos = (Array.isArray(corpo.produtos) ? corpo.produtos : []).slice(0, 300).map((p: any) => ({
+    id: String(p.id), titulo: String(p.titulo ?? "").slice(0, 160), preco: p.preco ?? null, preco_original: p.preco_original ?? null,
+    categoria: p.categoria ?? null, tipo: p.tipo ?? null, situacao: p.situacao ?? null, natal: !!p.natal,
+    lojas: Array.isArray(p.lojas) ? p.lojas : [],
+  }));
+  const r: any = await chamarFerramenta([{
+    type: "text",
+    text:
+      `Categorias da vitrine: ${categorias.join(", ") || "nenhuma"}\n` +
+      `Imagens anexadas pela Gey nesta mensagem: ${Number(corpo.imagens) || 0}\n` +
+      `Anúncios publicados (JSON):\n${JSON.stringify(produtos)}\n\n` +
+      `Pedido da Gey: "${String(corpo.pedido ?? "").slice(0, 1500)}"`,
+  }], SISTEMA_GESTAO, FERRAMENTA_GESTAO);
+  if (!r || typeof r !== "object" || typeof r.acao !== "string") throw new Error("A IA não entendeu o pedido. Tente de novo.");
+  const ids = new Set(produtos.map((p: any) => p.id));
+  r.produto_ids = (r.produto_ids ?? []).filter((id: string) => ids.has(id));
+  const a = r.alteracoes ?? {};
+  // Categoria: só da tabela; pedido de categoria inexistente vira "criar_categoria".
+  if (a.criar_categoria) {
+    const existente = categoriaDaLista(a.criar_categoria, categorias);
+    if (existente && normal(existente) === normal(a.criar_categoria)) { a.categoria = existente; a.criar_categoria = null; }
+    else a.criar_categoria = String(a.criar_categoria).trim().slice(0, 40);
+  }
+  if (a.categoria) {
+    const daLista = categoriaDaLista(a.categoria, categorias);
+    if (daLista) a.categoria = daLista;
+    else { a.criar_categoria = a.criar_categoria ?? String(a.categoria).trim().slice(0, 40); a.categoria = null; }
+  }
+  r.alteracoes = a;
+  return r;
 }
 
 Deno.serve(async (req: Request) => {
@@ -140,6 +246,10 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    if (corpo.modo === "gerenciar") {
+      return resposta({ gestao: await gerenciar(corpo, categorias) });
+    }
+
     if (corpo.modo === "ajustar") {
       const atual = corpo.rascunho ?? {};
       const campos = await perguntarAoClaude([
