@@ -9,3 +9,12 @@ Sem `config.js` preenchido, tudo roda em modo demonstração com produtos de exe
 Backend: `supabase/README.md`.
 
 Para testar localmente: `python3 -m http.server` dentro de `site/` e abra http://localhost:8000/
+
+## Versão dos arquivos (cache)
+
+Todos os imports de JS e os links de CSS/JS levam `?v=<versão>`, para o navegador nunca misturar
+arquivo novo com antigo depois de uma atualização. Depois de mudar qualquer arquivo de `site/`, rode:
+
+    python3 ferramentas/versionar.py
+
+A versão é um hash do conteúdo: muda sozinha quando algo muda, e rodar de novo sem mudanças não altera nada.
