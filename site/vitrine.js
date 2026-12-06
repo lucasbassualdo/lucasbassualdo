@@ -129,9 +129,9 @@ function renderMenu() {
 
 // ---------- home ----------
 const SLIDES_FIXOS = [
+  { img: "img/hero-moda.webp", kicker: "Curadoria Genally", titulo: "Descubra o extraordinário nas melhores escolhas.", texto: "Promoções e achadinhos selecionados para você, todos os dias.", cta: "Explorar", href: "?ver=tudo" },
   { img: "img/hero-casa.webp", kicker: "Só hoje", titulo: "Promo do dia", texto: "Ofertas que saem do ar às 23h59. Corre que é por tempo limitado.", cta: "Ver promos de hoje", href: "?tipo=dia" },
-  { img: "img/hero-beleza.webp", kicker: "Beleza", titulo: "Skincare e make com desconto", texto: "Os queridinhos da Gey com preço de achadinho.", cta: "Ver beleza", href: linkCat("Beleza") },
-  { img: "img/hero-moda.webp", kicker: "A semana inteira", titulo: "Promos da semana", texto: "Moda, casa e acessórios com preço especial por 7 dias.", cta: "Ver promos da semana", href: "?tipo=semana" },
+  { img: "img/hero-beleza.webp", kicker: "Beleza", titulo: "Skincare e make com desconto", texto: "Os queridinhos de skincare e make com preço de achadinho.", cta: "Ver beleza", href: linkCat("Beleza") },
 ];
 
 let slideAtual = 0;
@@ -229,7 +229,7 @@ function renderHome() {
           <h2>${esc(CAMPANHA.nome)}</h2>
           <p>${esc(CAMPANHA.chamada)}</p>
         </div>
-        ${natal.length ? `<a class="botao botao--natal" href="?tag=${CAMPANHA.tag}" data-nav>ver ${natal.length === 1 ? "o achado" : `os ${natal.length} achados`}</a>` : `<p class="especial__breve">Em breve: a Gey está garimpando os presentes ✦</p>`}
+        ${natal.length ? `<a class="botao botao--natal" href="?tag=${CAMPANHA.tag}" data-nav>ver ${natal.length === 1 ? "o achado" : `os ${natal.length} achados`}</a>` : `<p class="especial__breve">Em breve: estamos selecionando os presentes</p>`}
       </div>
       ${natal.length ? trilho(natal.slice(0, 12), "natal") : ""}`;
   }
@@ -242,10 +242,10 @@ function renderHome() {
         linha({ id: "dia", titulo: "Promo do dia", sub: "sai do ar hoje às 23h59", lista: porTipo("dia"), href: "?tipo=dia", extra: `<p class="relogio" aria-label="tempo restante">termina em <span id="relogio">${relogio()}</span></p>` }),
         linha({ id: "semana", titulo: "Promo da semana", sub: "preço especial por 7 dias", lista: porTipo("semana"), href: "?tipo=semana" }),
         linha({ id: "descontos", titulo: "Maiores descontos", sub: "25% off ou mais", lista: descontos, href: "?ver=tudo&ordem=desconto" }),
-        linha({ id: "achadinhos", titulo: "Achadinhos da Gey", sub: "os favoritos que ficam por aqui", lista: porTipo("achadinho"), href: "?tipo=achadinho" }),
+        linha({ id: "achadinhos", titulo: "Selecionado para você", sub: "os achadinhos favoritos, sempre por aqui", lista: porTipo("achadinho"), href: "?tipo=achadinho" }),
         linha({ id: "avaliados", titulo: "Mais bem avaliados", sub: "nota 4,5 ou mais no Mercado Livre", lista: avaliados, href: "?ver=tudo&ordem=avaliados" }),
       ].join("")
-    : `<section class="secao"><p class="vazio__texto">A Gey está garimpando as primeiras ofertas. Volta daqui a pouquinho ✦</p></section>`;
+    : `<section class="secao"><p class="vazio__texto">Estamos selecionando as primeiras ofertas. Volte daqui a pouquinho.</p></section>`;
   ligarSetasTrilhos();
 }
 
@@ -328,7 +328,7 @@ function renderListagem() {
   $("#ordem").value = estado.ordem;
   renderFiltros();
   renderAtivos();
-  document.title = `${t} · Achadinhos da Gey`;
+  document.title = `${t} · Genally`;
 }
 
 // ---------- render geral ----------
@@ -345,7 +345,7 @@ function render({ historico = "replace", rolar = false } = {}) {
   renderMenu();
   if (lista) renderListagem();
   else {
-    document.title = "Achadinhos da Gey · promoções e achados com desconto";
+    document.title = "Genally · Curadoria de boas escolhas";
     renderHome();
   }
   if (rolar) window.scrollTo(0, 0);
@@ -490,11 +490,11 @@ function ligar() {
 
   // mensagens da barra de aviso
   const avisos = [
-    "✦ Ofertas novas todos os dias, garimpadas pela Gey",
+    "Boas escolhas, sempre · ofertas novas todos os dias",
     "Você escolhe a loja: Mercado Livre, Amazon, Shopee ou TikTok Shop",
     "Mesmo preço da loja, sem taxa nenhuma pra você",
   ];
-  if (campanhaAtiva()) avisos.unshift(`✦ Especial ${CAMPANHA.nome}: presentes e achados para as festas`);
+  if (campanhaAtiva()) avisos.unshift(`Especial ${CAMPANHA.nome} · presentes e achados para as festas`);
   let i = 0;
   $("#barra-aviso").textContent = avisos[0];
   setInterval(() => {

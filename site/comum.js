@@ -97,7 +97,7 @@ export const CAMPANHA = {
   nome: "Natal & Ano Novo",
   curto: "Natal",
   chamada: "Presentes e achados para as festas",
-  texto: "Seleção da Gey para presentear, decorar e receber bem na virada.",
+  texto: "Uma curadoria para presentear, decorar e receber bem na virada.",
   imagem: "img/hero-natal.webp",
   ate: "2027-01-06T23:59:59-03:00",
 };

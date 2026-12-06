@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Achadinhos da Gey · promoções e achados com desconto</title>
-  <meta name="description" content="Promoções do dia, da semana e achadinhos garimpados pela Gey. Você escolhe onde comprar: Mercado Livre, Amazon, Shopee ou TikTok Shop, pelo mesmo preço.">
-  <meta property="og:title" content="Achadinhos da Gey">
-  <meta property="og:description" content="Promoções garimpadas todos os dias. Escolha a loja e compre pelo mesmo preço.">
+  <title>Genally · Curadoria de boas escolhas</title>
+  <meta name="description" content="Curadoria de boas escolhas: promoções do dia, da semana e achadinhos selecionados para você. Você escolhe onde comprar: Mercado Livre, Amazon, Shopee ou TikTok Shop, pelo mesmo preço.">
+  <meta property="og:title" content="Genally · Curadoria de boas escolhas">
+  <meta property="og:description" content="Boas escolhas, sempre. Promoções selecionadas todos os dias; você escolhe a loja e paga o mesmo preço.">
   <meta property="og:image" content="img/hero-natal.webp">
-  <meta name="theme-color" content="#7A2E35">
+  <meta name="theme-color" content="#6B2232">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="vitrine.css">
 </head>
@@ -19,12 +20,12 @@
   <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: produtos de exemplo. Conecte o Supabase em <code>config.js</code>.</div>
 
   <div class="barra-aviso" aria-label="Avisos">
-    <p class="barra-aviso__msg" id="barra-aviso">✦ Ofertas novas todos os dias, garimpadas pela Gey</p>
+    <p class="barra-aviso__msg" id="barra-aviso">Boas escolhas, sempre · ofertas novas todos os dias</p>
   </div>
 
   <header class="topo">
     <div class="topo__linha">
-      <a class="v-marca marca" href="./" data-nav>Achadinhos <span>da Gey</span></a>
+      <a class="v-marca marca" href="./" data-nav aria-label="Genally, página inicial">Genally<small>boas escolhas, sempre.</small></a>
       <form class="busca" id="form-busca" role="search">
         <input id="busca" type="search" placeholder="O que você está procurando hoje?" autocomplete="off" aria-label="Buscar ofertas">
         <button type="submit" aria-label="Buscar">
@@ -55,7 +56,7 @@
     </section>
 
     <section class="confianca" aria-label="Por que comprar por aqui">
-      <div><strong>Ofertas garimpadas</strong><span>a Gey testa e seleciona</span></div>
+      <div><strong>Curadoria de verdade</strong><span>só o que vale a pena</span></div>
       <div><strong>Você escolhe a loja</strong><span>Mercado Livre, Amazon, Shopee ou TikTok</span></div>
       <div><strong>Mesmo preço</strong><span>sem taxa nenhuma pra você</span></div>
       <div><strong>Compra segura</strong><span>direto na loja oficial</span></div>
@@ -75,7 +76,7 @@
     <section class="como">
       <h2>Como funciona</h2>
       <ol>
-        <li><span>1</span><strong>A Gey garimpa</strong><p>Todo dia ela caça as melhores promoções e achadinhos e coloca aqui.</p></li>
+        <li><span>1</span><strong>A gente seleciona</strong><p>Todo dia buscamos as melhores promoções e achadinhos, e só entra o que vale a pena.</p></li>
         <li><span>2</span><strong>Você escolhe a loja</strong><p>O mesmo produto pode estar no Mercado Livre, na Amazon, na Shopee ou no TikTok Shop.</p></li>
         <li><span>3</span><strong>Compra direto na loja</strong><p>O botão leva para a loja oficial. Você paga o mesmo preço, com a garantia da loja.</p></li>
       </ol>
@@ -133,7 +134,7 @@
         <div class="grade" id="grade"></div>
         <div class="vazio" id="vazio" hidden>
           <p class="vazio__titulo" id="vazio-titulo">Nada por aqui com esses filtros.</p>
-          <p class="vazio__texto">A Gey coloca ofertas novas todos os dias. Enquanto isso, veja o que já está no ar:</p>
+          <p class="vazio__texto">Entram ofertas novas todos os dias. Enquanto isso, veja o que já está no ar:</p>
           <a class="botao" href="?ver=tudo" data-nav>ver todas as ofertas</a>
         </div>
       </div>
@@ -145,8 +146,9 @@
   <footer class="rodape">
     <div class="rodape__grade">
       <div>
-        <a class="v-marca" href="./" data-nav>Achadinhos <span>da Gey</span></a>
-        <p>Promoções e achadinhos garimpados todos os dias. Você escolhe a loja e compra direto nela.</p>
+        <a class="v-marca" href="./" data-nav>Genally</a>
+        <p class="rodape__lema">Curadoria de boas escolhas</p>
+        <p>Promoções e achadinhos selecionados todos os dias. Você escolhe a loja e compra direto nela.</p>
       </div>
       <div>
         <h3>Categorias</h3>
@@ -171,8 +173,8 @@
         </ul>
       </div>
     </div>
-    <p class="rodape__aviso"><strong>Transparência:</strong> este site reúne links de afiliado. Os botões levam para as lojas; você paga o mesmo preço e a Gey recebe uma pequena comissão. Preços e estoque podem mudar a qualquer momento, confira na loja antes de finalizar a compra.</p>
-    <p class="rodape__fim">© <span id="ano"></span> Achadinhos da Gey</p>
+    <p class="rodape__aviso"><strong>Transparência:</strong> este site reúne links de afiliado. Os botões levam para as lojas; você paga o mesmo preço e a Genally recebe uma pequena comissão. Preços e estoque podem mudar a qualquer momento, confira na loja antes de finalizar a compra.</p>
+    <p class="rodape__fim">© <span id="ano"></span> Genally · A arte de encontrar o que vale a pena</p>
   </footer>
 
   <script type="module" src="vitrine.js"></script>
