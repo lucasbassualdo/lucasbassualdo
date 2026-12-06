@@ -100,6 +100,7 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--final", action="store_true")
     ap.add_argument("--only", default=None)
+    ap.add_argument("--remix", action="store_true", help="só refaz o áudio sobre o joined.mp4 já renderizado")
     a = ap.parse_args()
     proj = project_dir(a.project)
     edl = load_json(proj / a.edl)
@@ -112,7 +113,7 @@ def main():
     overlays = [o for o in edl.get("overlays", []) if "seg" in o]
     cards = {c["before"]: c for c in edl.get("overlays", []) if c.get("type") == "card"}
     parts = []
-    for seg in edl["segments"]:
+    for seg in ([] if a.remix else edl["segments"]):
         if only and seg["id"] not in only:
             continue
         if seg["id"] in cards and not only:
@@ -120,12 +121,13 @@ def main():
         ovs = [o for o in overlays if o["seg"] == seg["id"]]
         parts.append(render_segment(proj, seg, W, H, fps, tmp, crf, preset, ovs))
         print("ok", seg["id"], flush=True)
-    if edl.get("end_card") and not only:
+    if edl.get("end_card") and not only and not a.remix:
         parts.append(render_card(proj, {"id": "end", **edl["end_card"]}, W, H, fps, tmp, crf, preset))
     lst = tmp / "concat.txt"
-    lst.write_text("".join(f"file '{p}'\n" for p in parts))
     joined = tmp / "joined.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst),
+    if not a.remix:
+      lst.write_text("".join(f"file '{p}'\n" for p in parts))
+      subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst),
                     "-c", "copy", str(joined)], check=True)
     out = proj / (a.out or f"out/{Path(a.edl).stem}{'' if a.final else '_preview'}.mp4")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -137,7 +139,7 @@ def main():
         mvol = audio.get("music_db", -26)
         fc = (f"[0:a]{voice},asplit=2[vo][sc];[1:a]aloop=loop=-1:size=2e9,volume={mvol}dB[m];"
               f"[m][sc]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[md];"
-              f"[vo][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.89[a]")
+              f"[vo][md]amix=inputs=2:duration=first:normalize=0,loudnorm=I={lufs}:TP=-2:LRA=11[a]")
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(joined), "-i", str(proj / music),
                "-filter_complex", fc, "-map", "0:v", "-map", "[a]"]
     else:
