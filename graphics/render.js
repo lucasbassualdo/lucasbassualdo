@@ -93,6 +93,18 @@ const T = {
         text-shadow:0 6px 24px rgba(0,0,0,.7)">${d.title}</div>
       ${d.route ? `<div style="font:800 ${H * 0.06}px Fraunces;color:${C.cream};margin-top:${H * 0.035}px;text-shadow:0 3px 14px rgba(0,0,0,.8)">${esc(d.route)}</div>` : ''}
     </div>`,
+
+  // Capa vertical (Shorts/Reels): texto no topo, rota embaixo, rostos no meio (zona segura do app)
+  thumbnail_vertical: (d, W, H) => `
+    <div style="position:absolute;inset:0;background:url('file://${d.photo}') center/cover"></div>
+    <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,8,10,.85) 0%,rgba(20,8,10,.35) 26%,rgba(20,8,10,0) 40%,rgba(20,8,10,0) 75%,rgba(20,8,10,.8) 100%)"></div>
+    <div style="position:absolute;left:0;right:0;top:${H * 0.085}px;text-align:center">
+      <div style="display:inline-block;background:${C.caramel};color:${C.ink};font:900 ${W * 0.075}px Montserrat;
+        padding:${W * 0.012}px ${W * 0.04}px;border-radius:${W * 0.02}px;transform:rotate(-3deg)">${esc(d.badge)}</div>
+      <div style="font:900 ${W * 0.148}px Montserrat;color:#fff;line-height:.92;margin-top:${W * 0.04}px;
+        text-shadow:0 6px 28px rgba(0,0,0,.8)">${d.title}</div>
+    </div>
+    ${d.route ? `<div style="position:absolute;left:0;right:0;bottom:${H * 0.17}px;text-align:center;font:800 ${W * 0.075}px Fraunces;color:${C.cream};text-shadow:0 3px 16px rgba(0,0,0,.9)">${esc(d.route)}</div>` : ''}`,
 };
 
 (async () => {
@@ -110,7 +122,7 @@ const T = {
     await page.goto('file://' + tmpHtml, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     fs.mkdirSync(path.dirname(s.out), { recursive: true });
-    await page.screenshot({ path: s.out, omitBackground: s.template !== 'thumbnail', type: 'png' });
+    await page.screenshot({ path: s.out, omitBackground: !s.template.startsWith('thumbnail'), type: 'png' });
     console.log('ok', path.basename(s.out));
   }
   await browser.close();
