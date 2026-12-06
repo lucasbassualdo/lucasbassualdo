@@ -1,6 +1,7 @@
 import {
   modoDemo, resetarDemo, sessaoAtual, entrar, sair,
   listarTodos, importarDoMercadoLivre, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
+  assistenteCriar, assistenteAjustar,
 } from "./dados.js";
 import { LOJAS, TIPOS, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento } from "./comum.js";
 
@@ -25,7 +26,10 @@ async function iniciar() {
   $("#tela-login").hidden = !!user;
   $("#tela-painel").hidden = !user;
   $("#sair").hidden = !user || modoDemo;
-  if (user) await carregarLista();
+  if (user) {
+    chatInicio();
+    await carregarLista();
+  }
 }
 
 $("#form-login").addEventListener("submit", async (e) => {
@@ -48,40 +52,6 @@ $("#sair").addEventListener("click", async () => {
 $("#resetar-demo").addEventListener("click", () => {
   resetarDemo();
   location.reload();
-});
-
-// ---------- passo 1: buscar no Mercado Livre ----------
-$("#form-link").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const url = $("#link-ml").value.trim();
-  $("#erro-link").textContent = "";
-  if (!linkValido(url, LOJAS[0])) {
-    $("#erro-link").textContent = "Esse link não parece ser do Mercado Livre. Confira e cole de novo.";
-    return;
-  }
-  const botao = $("#buscar");
-  botao.disabled = true;
-  botao.textContent = "buscando…";
-  try {
-    const dados = await importarDoMercadoLivre(url);
-    abrirRascunho({ ...dados, link_ml: url, tipo: "achadinho" }, { origem: "ml" });
-  } catch (err) {
-    abrirRascunho({ link_ml: url, tipo: "achadinho", fotos: [] }, { origem: "falhou", motivo: err.message });
-  } finally {
-    botao.disabled = false;
-    botao.textContent = "buscar produto";
-  }
-});
-
-$("#manual").addEventListener("click", () => {
-  const url = $("#link-ml").value.trim();
-  $("#erro-link").textContent = "";
-  if (!linkValido(url, LOJAS[0])) {
-    $("#erro-link").textContent = "Cole primeiro o link do Mercado Livre: é ele que vai no botão da vitrine.";
-    $("#link-ml").focus();
-    return;
-  }
-  abrirRascunho({ link_ml: url, tipo: "achadinho", fotos: [] }, { origem: "manual" });
 });
 
 // ---------- números em formato brasileiro ----------
@@ -219,7 +189,7 @@ function fecharRascunho() {
   rascunho = null;
   $("#passo-oferta").hidden = true;
   $("#passo-link").hidden = false;
-  $("#link-ml").value = "";
+  chatInicio();
 }
 
 $("#cancelar").addEventListener("click", fecharRascunho);
@@ -373,3 +343,465 @@ $("#lista").addEventListener("click", async (e) => {
 });
 
 iniciar();
+
+// =====================================================================
+// Assistente em formato de chat
+// =====================================================================
+const chat = {
+  etapa: "link",      // link | preco | tipo | outros | links | confirmar | ocupado
+  link: null,
+  rascunho: null,
+  pendentes: [],      // imagens enviadas antes do link
+  anexos: [],         // [{ url } | { carregando: true }] na caixa de envio
+};
+
+const ROTULO_TIPO = { dia: "✦ promo do dia", semana: "promo da semana", achadinho: "achadinho" };
+
+function rolarChat() {
+  const m = $("#chat-mensagens");
+  m.scrollTop = m.scrollHeight;
+}
+
+function msg(quem, html, chips = []) {
+  const el = document.createElement("div");
+  el.className = `chat__msg chat__msg--${quem}`;
+  el.innerHTML =
+    `<div class="chat__bolha">${html}</div>` +
+    (chips.length
+      ? `<div class="chat__chips">${chips.map((c) => `<button type="button" data-chip="${esc(c.acao)}" class="${c.principal ? "principal" : ""}">${esc(c.texto)}</button>`).join("")}</div>`
+      : "");
+  $("#chat-mensagens").appendChild(el);
+  rolarChat();
+  return el;
+}
+
+function digitando(texto = "pensando") {
+  $("#chat-status").textContent = texto + "…";
+  return msg("bot", `<span class="chat__digitando"><i></i><i></i><i></i></span>`);
+}
+function pararDigitando(el) {
+  el?.remove();
+  $("#chat-status").textContent = "pronto";
+}
+
+function desativarChipsAnteriores() {
+  document.querySelectorAll(".chat__chips button").forEach((b) => (b.disabled = true));
+}
+
+function cartaoPrevia(p, { comBotoes = false } = {}) {
+  const off = desconto(p);
+  const lojas = LOJAS.filter((l) => p[l.chave]);
+  return `
+    <div class="chat__previa">
+      ${p.fotos?.[0] ? `<img src="${esc(p.fotos[0])}" alt="">` : `<div class="chat__sem-foto">sem foto</div>`}
+      <div>
+        ${p.tipo ? `<span class="selo selo--${p.tipo} selo--estatico">${TIPOS[p.tipo].nome}</span>` : ""}
+        <p class="chat__previa-titulo">${esc(p.titulo || "(sem título)")}</p>
+        <p class="chat__previa-preco">${off ? `<s>${dinheiro(p.preco_original)}</s> ` : ""}<strong>${p.preco ? dinheiro(p.preco) : "preço a definir"}</strong>${off ? ` <small>-${off}%</small>` : ""}</p>
+        ${p.avaliacao_media ? `<p class="chat__previa-nota">★ ${String(p.avaliacao_media).replace(".", ",")} (${milhar(p.avaliacao_total ?? 0)})</p>` : ""}
+        ${p.fotos?.length > 1 ? `<p class="chat__previa-nota">${p.fotos.length} fotos</p>` : ""}
+        ${comBotoes ? `<div class="chat__previa-lojas">${lojas.map((l) => `<span class="comprar comprar--${l.id}">${l.botao}</span>`).join("")}</div>` : ""}
+      </div>
+    </div>`;
+}
+
+function chatInicio() {
+  pararDeOuvir();
+  Object.assign(chat, { etapa: "link", link: null, rascunho: null, pendentes: [], textoPendente: "", anexos: [] });
+  renderAnexos();
+  $("#chat-mensagens").innerHTML = "";
+  $("#erro-link").textContent = "";
+  msg("bot", "Oi, Gey! ✦ Me manda o <strong>link do Mercado Livre</strong> do produto. Se quiser, anexa um <strong>print do anúncio</strong> ou uma foto 📎, ou toque no 🎤 e me conta o que sabe do produto: eu monto o anúncio pra você.");
+}
+
+// ---------- anexos na caixa de envio ----------
+function renderAnexos() {
+  $("#chat-anexos").innerHTML = chat.anexos
+    .map((a, i) => a.carregando
+      ? `<div class="chat__anexo chat__anexo--carregando">enviando…</div>`
+      : `<div class="chat__anexo"><img src="${esc(a.url)}" alt=""><button type="button" data-tirar-anexo="${i}" aria-label="Tirar">×</button></div>`)
+    .join("");
+}
+
+async function anexar(arquivos) {
+  const imagens = [...arquivos].filter((a) => a.type.startsWith("image/"));
+  for (const arq of imagens) {
+    const marcador = { carregando: true };
+    chat.anexos.push(marcador);
+    renderAnexos();
+    try {
+      marcador.url = await enviarFoto(arq);
+      delete marcador.carregando;
+    } catch (err) {
+      chat.anexos.splice(chat.anexos.indexOf(marcador), 1);
+      toast(err.message);
+    }
+    renderAnexos();
+  }
+}
+
+$("#chat-anexos").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tirar-anexo]");
+  if (!b) return;
+  chat.anexos.splice(Number(b.dataset.tirarAnexo), 1);
+  renderAnexos();
+});
+$("#chat-clipe").addEventListener("click", () => $("#chat-arquivo").click());
+$("#chat-arquivo").addEventListener("change", (e) => {
+  anexar(e.target.files);
+  e.target.value = "";
+});
+document.addEventListener("paste", (e) => {
+  if ($("#passo-link").hidden || $("#tela-painel").hidden) return;
+  const arquivos = [...(e.clipboardData?.files ?? [])];
+  if (arquivos.length) {
+    e.preventDefault();
+    anexar(arquivos);
+  }
+});
+$("#passo-link").addEventListener("dragover", (e) => {
+  e.preventDefault();
+  $("#passo-link").classList.add("arrastando");
+});
+$("#passo-link").addEventListener("dragleave", () => $("#passo-link").classList.remove("arrastando"));
+$("#passo-link").addEventListener("drop", (e) => {
+  e.preventDefault();
+  $("#passo-link").classList.remove("arrastando");
+  anexar(e.dataTransfer.files);
+});
+
+const caixa = $("#chat-texto");
+caixa.addEventListener("input", () => {
+  caixa.style.height = "auto";
+  caixa.style.height = Math.min(caixa.scrollHeight, 140) + "px";
+});
+caixa.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    $("#chat-form").requestSubmit();
+  }
+});
+$("#chat-novo").addEventListener("click", chatInicio);
+
+// ---------- envio de mensagem ----------
+const URL_RE = /https?:\/\/[^\s<>"']+/gi;
+
+$("#chat-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (chat.etapa === "ocupado") return;
+  if (chat.anexos.some((a) => a.carregando)) {
+    toast("Espera a foto terminar de enviar ✦");
+    return;
+  }
+  const texto = caixa.value.trim();
+  const imagens = chat.anexos.map((a) => a.url);
+  if (!texto && !imagens.length) return;
+
+  msg("eu",
+    (texto ? `<p>${esc(texto).replace(/\n/g, "<br>")}</p>` : "") +
+    (imagens.length ? `<div class="chat__miniaturas">${imagens.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : ""));
+  caixa.value = "";
+  caixa.style.height = "auto";
+  chat.anexos = [];
+  renderAnexos();
+  desativarChipsAnteriores();
+  await responder(texto, imagens);
+});
+
+$("#chat-mensagens").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-chip]");
+  if (!b || b.disabled || chat.etapa === "ocupado") return;
+  desativarChipsAnteriores();
+  msg("eu", `<p>${esc(b.textContent)}</p>`);
+  await acao(b.dataset.chip);
+});
+
+async function responder(texto, imagens) {
+  const urls = texto.match(URL_RE) ?? [];
+  const linkML = urls.find((u) => linkValido(u, LOJAS[0]));
+
+  // Novo link do Mercado Livre: começa (ou recomeça) um anúncio
+  if (linkML && (!chat.rascunho || chat.etapa === "link")) {
+    chat.link = linkML;
+    const extra = [chat.textoPendente, texto.replace(linkML, "").trim()].filter(Boolean).join("\n");
+    return criar([...chat.pendentes, ...imagens], extra);
+  }
+  if (linkML && chat.rascunho) {
+    chat.proximoLink = linkML;
+    return msg("bot", "Esse é outro produto? Posso descartar o anúncio atual e começar um novo com esse link.", [
+      { texto: "começar novo com esse link", acao: "trocar-link", principal: true },
+      { texto: "não, continuar este", acao: "continuar" },
+    ]);
+  }
+
+  if (chat.etapa === "link") {
+    if (chat.link && (imagens.length || texto)) return criar([...chat.pendentes, ...imagens], [chat.textoPendente, texto].filter(Boolean).join("\n"));
+    if (imagens.length) chat.pendentes.push(...imagens);
+    if (texto) chat.textoPendente = [chat.textoPendente, texto].filter(Boolean).join("\n");
+    return msg("bot", imagens.length || texto
+      ? "Recebi ✓ Agora me manda o <strong>link do Mercado Livre</strong>: é ele que vai no botão da vitrine e garante a sua comissão."
+      : "Pra começar, cola aqui o <strong>link do Mercado Livre</strong> do produto (de preferência o seu link de afiliado).");
+  }
+
+  if (chat.etapa === "preco") {
+    const n = lerNumero(texto);
+    if (n && n > 0) {
+      chat.rascunho.preco = n;
+      msg("bot", `Anotado: <strong>${dinheiro(n)}</strong> ✓`);
+      return perguntarTipo();
+    }
+    return msg("bot", "Não entendi o preço. Escreve só o valor, por exemplo <strong>89,90</strong>.");
+  }
+
+  if (chat.etapa === "links") {
+    if (imagens.length) adicionarFotosAoRascunho(imagens);
+    if (!urls.length) {
+      if (!texto) return;
+      return msg("bot", "Cola aqui os links da Amazon, Shopee ou TikTok. Se não tiver mais nenhum, toque em <strong>pronto</strong>.", [{ texto: "pronto", acao: "pronto", principal: true }]);
+    }
+    const aceitos = [], recusados = [];
+    for (const u of urls) {
+      const loja = OUTRAS.find((l) => linkValido(u, l));
+      if (loja) {
+        chat.rascunho[loja.chave] = u;
+        aceitos.push(loja.nome);
+      } else recusados.push(u);
+    }
+    const temAlgum = OUTRAS.filter((l) => chat.rascunho[l.chave]).map((l) => `✓ ${l.nome}`).join("<br>");
+    return msg("bot",
+      (aceitos.length ? `Anotei: <strong>${aceitos.join(", ")}</strong>.<br>` : "") +
+      (recusados.length ? `Esse link eu não reconheci como Amazon, Shopee ou TikTok: <em>${esc(recusados[0])}</em><br>` : "") +
+      (temAlgum ? `<br>Botões extras:<br>${temAlgum}` : "") +
+      "<br><br>Tem mais algum? Se não, toque em <strong>pronto</strong>.",
+      [{ texto: "pronto", acao: "pronto", principal: true }]);
+  }
+
+  // Revisão: fotos novas entram no anúncio; texto livre vira pedido de ajuste para a IA
+  if (imagens.length) {
+    adicionarFotosAoRascunho(imagens);
+    msg("bot", `Adicionei ${imagens.length > 1 ? "as fotos" : "a foto"} ao anúncio ✓` + cartaoPrevia(chat.rascunho));
+    if (!texto) return repetirPergunta();
+  }
+  if (texto) return ajustar(texto);
+}
+
+function adicionarFotosAoRascunho(imagens) {
+  chat.rascunho.fotos = [...(chat.rascunho.fotos ?? []), ...imagens];
+}
+
+async function criar(imagens, texto) {
+  chat.etapa = "ocupado";
+  const t = digitando("lendo o anúncio");
+  try {
+    let produto, mensagem = "", faltando = [];
+    try {
+      const r = await assistenteCriar({ link: chat.link, imagens, texto });
+      produto = r.produto;
+      mensagem = r.campos?.mensagem ?? "";
+      faltando = r.campos?.faltando ?? [];
+    } catch (errIA) {
+      // Sem IA: tenta só o Mercado Livre
+      if (modoDemo) throw errIA;
+      try {
+        produto = await importarDoMercadoLivre(chat.link);
+        produto.fotos = [...(produto.fotos ?? []), ...imagens];
+        mensagem = "Puxei os dados do Mercado Livre.";
+      } catch {
+        throw errIA;
+      }
+    }
+    pararDigitando(t);
+    chat.pendentes = [];
+    chat.textoPendente = "";
+    chat.rascunho = { ...produto, link_ml: chat.link, tipo: "achadinho", link_amazon: null, link_shopee: null, link_tiktok: null };
+    msg("bot",
+      `${esc(mensagem || "Montei o anúncio:")}` + cartaoPrevia(chat.rascunho) +
+      (faltando.length ? `<p class="chat__falta">Faltou: ${faltando.map(esc).join(", ")}</p>` : ""));
+    if (!chat.rascunho.fotos?.length) {
+      chat.etapa = "revisao";
+      return msg("bot", "Não achei nenhuma foto. Me manda uma foto do produto (ou um print) aqui no chat 📎");
+    }
+    if (!chat.rascunho.preco) {
+      chat.etapa = "preco";
+      return msg("bot", "Qual é o <strong>preço agora</strong>? (ex.: 89,90)");
+    }
+    perguntarTipo();
+  } catch (err) {
+    pararDigitando(t);
+    chat.etapa = "link";
+    if (imagens.length) chat.pendentes = imagens;
+    msg("bot",
+      `Não consegui montar sozinho: ${esc(err.message)}<br><br>` +
+      (imagens.length ? "Você pode preencher os dados num formulário rapidinho." : "Me manda um <strong>print do anúncio</strong>, ou toque no 🎤 e me fala o nome do produto e o preço, que eu tento de novo."),
+      [{ texto: "preencher eu mesma", acao: "manual" }]);
+  }
+}
+
+async function ajustar(pedido) {
+  const etapaAntes = chat.etapa;
+  chat.etapa = "ocupado";
+  const t = digitando("ajustando");
+  try {
+    const { campos } = await assistenteAjustar(chat.rascunho, pedido);
+    pararDigitando(t);
+    for (const k of ["titulo", "descricao", "preco", "preco_original", "avaliacao_media", "avaliacao_total", "categoria"]) {
+      if (campos[k] !== undefined) chat.rascunho[k] = campos[k];
+    }
+    if (Array.isArray(campos.tags) && campos.tags.length) chat.rascunho.tags = campos.tags;
+    chat.etapa = etapaAntes;
+    msg("bot", esc(campos.mensagem || "Pronto, ajustei.") + cartaoPrevia(chat.rascunho));
+  } catch (err) {
+    pararDigitando(t);
+    chat.etapa = etapaAntes;
+    msg("bot", esc(err.message));
+  }
+  repetirPergunta();
+}
+
+function perguntarTipo() {
+  chat.etapa = "tipo";
+  msg("bot", "Que tipo de oferta é?", [
+    { texto: ROTULO_TIPO.dia, acao: "tipo:dia" },
+    { texto: ROTULO_TIPO.semana, acao: "tipo:semana" },
+    { texto: ROTULO_TIPO.achadinho, acao: "tipo:achadinho" },
+  ]);
+}
+
+function perguntarOutros() {
+  chat.etapa = "outros";
+  msg("bot", "<strong>Gey, esse produto tem em mais canais de venda?</strong>", [
+    { texto: "sim", acao: "outros:sim", principal: true },
+    { texto: "não", acao: "outros:nao" },
+  ]);
+}
+
+function confirmar() {
+  chat.etapa = "confirmar";
+  msg("bot",
+    "Ficou assim 👇" + cartaoPrevia(chat.rascunho, { comBotoes: true }) +
+    `<p class="chat__dica">Quer mudar algo? É só escrever, por exemplo: “troca o título para…” ou “o preço é 79,90”.</p>`,
+    [
+      { texto: "publicar na vitrine", acao: "publicar", principal: true },
+      { texto: "editar detalhes", acao: "editar" },
+      { texto: "descartar", acao: "descartar" },
+    ]);
+}
+
+function repetirPergunta() {
+  if (chat.etapa === "tipo") return perguntarTipo();
+  if (chat.etapa === "outros") return perguntarOutros();
+  if (chat.etapa === "preco") return msg("bot", "Qual é o <strong>preço agora</strong>? (ex.: 89,90)");
+  if (chat.etapa === "links") return msg("bot", "Pode colar os outros links ou tocar em <strong>pronto</strong>.", [{ texto: "pronto", acao: "pronto", principal: true }]);
+  if (chat.etapa === "confirmar") return confirmar();
+  if (chat.etapa === "revisao" && chat.rascunho?.fotos?.length) {
+    return chat.rascunho.preco ? perguntarTipo() : ((chat.etapa = "preco"), msg("bot", "Qual é o <strong>preço agora</strong>? (ex.: 89,90)"));
+  }
+}
+
+async function acao(a) {
+  if (a.startsWith("tipo:")) {
+    chat.rascunho.tipo = a.slice(5);
+    return perguntarOutros();
+  }
+  if (a === "outros:sim") {
+    chat.etapa = "links";
+    return msg("bot", "Cola aqui os links (<strong>Amazon</strong>, <strong>Shopee</strong> ou <strong>TikTok</strong>). Pode mandar todos de uma vez, eu separo cada um no botão certo.");
+  }
+  if (a === "outros:nao" || a === "pronto") return confirmar();
+  if (a === "continuar") return repetirPergunta();
+  if (a === "trocar-link") {
+    const link = chat.proximoLink;
+    chatInicio();
+    chat.link = link;
+    return criar([], "");
+  }
+  if (a === "manual") {
+    abrirRascunho({ link_ml: chat.link, tipo: "achadinho", fotos: chat.pendentes }, { origem: "manual" });
+    return;
+  }
+  if (a === "editar") {
+    abrirRascunho(chat.rascunho, { origem: "ml" });
+    return;
+  }
+  if (a === "descartar") {
+    msg("bot", "Descartado. Quando quiser, manda o próximo link ✦");
+    chat.rascunho = null;
+    chat.link = null;
+    chat.etapa = "link";
+    return;
+  }
+  if (a === "novo") return chatInicio();
+  if (a === "publicar") {
+    const p = chat.rascunho;
+    if (!p.fotos?.length) return msg("bot", "Falta uma foto. Me manda uma aqui 📎");
+    if (!p.titulo) return ajustarFaltando("Qual é o título do produto?");
+    if (!p.preco) {
+      chat.etapa = "preco";
+      return msg("bot", "Falta o preço. Qual é o <strong>preço agora</strong>?");
+    }
+    chat.etapa = "ocupado";
+    const t = digitando("publicando");
+    try {
+      await salvarProduto({ ...p, disponivel: p.disponivel ?? true, expira_em: expiracaoPara(p.tipo) });
+      pararDigitando(t);
+      msg("bot", `Publicado na vitrine ✦ <a href="./" target="_blank">ver a vitrine ↗</a><br><br>Manda o próximo link quando quiser.`);
+      chat.rascunho = null;
+      chat.link = null;
+      chat.etapa = "link";
+      await carregarLista();
+    } catch (err) {
+      pararDigitando(t);
+      chat.etapa = "confirmar";
+      msg("bot", `Não consegui publicar: ${esc(err.message)}`, [{ texto: "tentar de novo", acao: "publicar", principal: true }]);
+    }
+  }
+}
+
+function ajustarFaltando(pergunta) {
+  chat.etapa = "confirmar";
+  msg("bot", pergunta + " (é só escrever aqui)");
+}
+
+
+// ---------- voz (ditado pelo navegador, em português) ----------
+const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+let ouvinte = null;
+let textoAntesDeFalar = "";
+
+function pararDeOuvir() {
+  if (ouvinte) ouvinte.stop();
+}
+
+if (Reconhecimento) {
+  $("#chat-mic").hidden = false;
+  $("#chat-mic").addEventListener("click", () => {
+    if (ouvinte) return pararDeOuvir();
+    ouvinte = new Reconhecimento();
+    ouvinte.lang = "pt-BR";
+    ouvinte.continuous = true;
+    ouvinte.interimResults = true;
+    textoAntesDeFalar = caixa.value ? caixa.value.trimEnd() + " " : "";
+    ouvinte.onresult = (ev) => {
+      let falado = "";
+      for (const r of ev.results) falado += r[0].transcript;
+      caixa.value = textoAntesDeFalar + falado;
+      caixa.dispatchEvent(new Event("input"));
+    };
+    ouvinte.onerror = (ev) => {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        toast("Libere o microfone para este site nas configurações do navegador.");
+      } else if (ev.error !== "no-speech" && ev.error !== "aborted") {
+        toast("Não consegui ouvir agora. Tente de novo.");
+      }
+    };
+    ouvinte.onend = () => {
+      ouvinte = null;
+      $("#chat-mic").classList.remove("gravando");
+      $("#chat-ouvindo").hidden = true;
+      caixa.focus();
+    };
+    ouvinte.start();
+    $("#chat-mic").classList.add("gravando");
+    $("#chat-ouvindo").hidden = false;
+  });
+}

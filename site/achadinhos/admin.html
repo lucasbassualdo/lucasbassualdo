@@ -35,16 +35,26 @@
   </section>
 
   <main id="tela-painel" hidden>
-    <!-- PASSO 1: link -->
-    <section class="p-cartao" id="passo-link">
-      <p class="p-passo">nova oferta</p>
-      <h1>Cole o link do Mercado Livre</h1>
-      <form id="form-link" class="p-link">
-        <input id="link-ml" type="url" inputmode="url" placeholder="https://mercadolivre.com/sec/…" required>
-        <button class="p-botao" type="submit" id="buscar">buscar produto</button>
+    <!-- ASSISTENTE (chat) -->
+    <section class="p-cartao p-chat" id="passo-link">
+      <div class="chat__topo">
+        <span class="chat__avatar" aria-hidden="true">✦</span>
+        <div>
+          <p class="chat__nome">Assistente de anúncios</p>
+          <p class="chat__status" id="chat-status">pronto</p>
+        </div>
+        <button type="button" class="chat__novo" id="chat-novo">novo anúncio</button>
+      </div>
+      <div class="chat__mensagens" id="chat-mensagens" aria-live="polite"></div>
+      <div class="chat__anexos" id="chat-anexos"></div>
+      <form class="chat__entrada" id="chat-form">
+        <button type="button" class="chat__clipe" id="chat-clipe" aria-label="Anexar foto ou print">📎</button>
+        <input type="file" id="chat-arquivo" accept="image/*" multiple hidden>
+        <textarea id="chat-texto" rows="1" placeholder="Cole o link do Mercado Livre, anexe um print…" aria-label="Mensagem"></textarea>
+        <button type="button" class="chat__mic" id="chat-mic" aria-label="Falar em vez de digitar" hidden>🎤</button>
+        <button type="submit" class="chat__enviar" aria-label="Enviar">➤</button>
       </form>
-      <button type="button" class="p-manual" id="manual">não tenho como buscar? preencher eu mesma →</button>
-      <p class="p-dica">Use o seu <strong>link de afiliado</strong> (o que o Mercado Livre gera no botão “Compartilhar” do programa de afiliados). É ele que vai no botão da vitrine.</p>
+      <p class="chat__ouvindo" id="chat-ouvindo" hidden>🔴 ouvindo… fale o nome do produto, o preço e o que mais souber. Toque no 🎤 de novo para parar.</p>
       <p class="p-erro" id="erro-link" role="alert"></p>
     </section>
 

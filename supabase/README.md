@@ -10,7 +10,14 @@ insert into public.admins (email) values ('email-da-gey@exemplo.com');
 E crie o login dela em Authentication > Users > Add user (e-mail + senha, "Auto Confirm User").
 Em Authentication > Sign In / Providers, desligue "Allow new users to sign up".
 
-## 2. App do Mercado Livre
+## 1b. Fotos
+Rode também `migrations/20261207000000_fotos.sql` (cria o espaço das fotos e prints).
+
+## 2. IA do assistente
+Crie uma chave em console.anthropic.com (API Keys) e salve em Edge Functions > Secrets como `ANTHROPIC_API_KEY`.
+Custo estimado: alguns centavos por anúncio.
+
+## 2b. App do Mercado Livre (opcional, melhora os dados)
 A API do Mercado Livre exige um app (developers.mercadolivre.com.br > Criar aplicação).
 Guarde o Client ID e o Client Secret nos secrets das funções (Edge Functions > Secrets):
 - `ML_CLIENT_ID`
@@ -18,6 +25,7 @@ Guarde o Client ID e o Client Secret nos secrets das funções (Edge Functions >
 
 ## 3. Funções
 ```
+supabase functions deploy assistente
 supabase functions deploy ml-importar
 supabase functions deploy ml-atualizar-precos
 ```
@@ -37,3 +45,5 @@ $$);
 
 ## 5. Site
 Preencha `site/achadinhos/config.js` com a Project URL e a anon public key.
+
+Sem editor/CLI: os arquivos de `colar-no-painel/` são as funções em arquivo único, para colar no editor do painel do Supabase.

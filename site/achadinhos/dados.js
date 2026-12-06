@@ -160,3 +160,39 @@ export async function enviarFoto(arquivo) {
   if (error) throw new Error("Não consegui enviar a foto: " + error.message);
   return cliente.storage.from("fotos").getPublicUrl(caminho).data.publicUrl;
 }
+
+// ---------- assistente (IA) ----------
+async function chamarAssistente(corpo) {
+  const { data, error } = await (await sb()).functions.invoke("assistente", { body: corpo });
+  if (error) {
+    let msg = "O assistente não respondeu agora.";
+    try {
+      msg = (await error.context.json()).erro || msg;
+    } catch {}
+    throw new Error(msg);
+  }
+  return data;
+}
+
+export async function assistenteCriar({ link, imagens, texto }) {
+  if (modoDemo) {
+    await new Promise((r) => setTimeout(r, 1200));
+    const base = produtoDeExemploImportado(link);
+    return {
+      produto: { ...base, titulo: "Vestido longo de babado (demonstração)", fotos: imagens.length ? imagens : base.fotos },
+      campos: {
+        mensagem: "Modo demonstração: inventei dados de exemplo. Com o Supabase e a IA ligados, eu leio o link e o print de verdade.",
+        faltando: [],
+      },
+    };
+  }
+  return chamarAssistente({ modo: "criar", link, imagens, texto });
+}
+
+export async function assistenteAjustar(rascunho, pedido) {
+  if (modoDemo) {
+    await new Promise((r) => setTimeout(r, 600));
+    throw new Error("No modo demonstração eu não consigo ajustar por texto. Toque em “editar detalhes”.");
+  }
+  return chamarAssistente({ modo: "ajustar", rascunho, pedido });
+}
