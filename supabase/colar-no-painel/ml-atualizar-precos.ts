@@ -197,20 +197,23 @@ export async function buscarProduto(url: string): Promise<ProdutoML> {
 
 // ---- função ----
 // Atualiza preço e disponibilidade dos produtos ativos. Agendada pelo pg_cron (ver supabase/README.md).
+// Pode ser chamada com a chave anon (pública): ela só atualiza produtos cujo preço tem mais de 1 hora,
+// então chamadas repetidas não fazem nada além disso. A chave secreta fica só dentro da função.
 
-Deno.serve(async (req) => {
-  const chave = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  if (req.headers.get("Authorization") !== `Bearer ${chave}`) {
-    return new Response("não autorizado", { status: 401 });
-  }
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, chave);
+const UMA_HORA = 60 * 60 * 1000;
+
+Deno.serve(async () => {
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const agora = new Date();
 
   const { data: produtos, error } = await sb
     .from("produtos")
     .select("id, ml_item_id")
     .eq("ativo", true)
     .not("ml_item_id", "is", null)
-    .or(`expira_em.is.null,expira_em.gt.${new Date().toISOString()}`);
+    .lt("preco_atualizado_em", new Date(agora.getTime() - UMA_HORA).toISOString())
+    .or(`expira_em.is.null,expira_em.gt.${agora.toISOString()}`)
+    .limit(200);
   if (error) return new Response(error.message, { status: 500 });
 
   let ok = 0;

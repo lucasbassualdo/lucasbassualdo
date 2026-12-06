@@ -19,18 +19,18 @@ Guarde o Client ID e o Client Secret nos secrets das funções (Edge Functions >
 ## 3. Funções
 ```
 supabase functions deploy ml-importar
-supabase functions deploy ml-atualizar-precos --no-verify-jwt
+supabase functions deploy ml-atualizar-precos
 ```
 
 ## 4. Atualização automática de preços (4x por dia)
-No SQL Editor (troque PROJETO e a service_role key, em Project Settings > API):
+No SQL Editor (a chave usada é a anon public, que não é secreta):
 ```sql
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.schedule('atualizar-precos', '17 */6 * * *', $$
   select net.http_post(
-    url := 'https://PROJETO.supabase.co/functions/v1/ml-atualizar-precos',
-    headers := jsonb_build_object('Authorization', 'Bearer SERVICE_ROLE_KEY')
+    url := 'https://efsugbzhpdashxyfqhop.supabase.co/functions/v1/ml-atualizar-precos',
+    headers := jsonb_build_object('Authorization', 'Bearer ANON_KEY')
   );
 $$);
 ```
