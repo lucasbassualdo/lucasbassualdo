@@ -3,12 +3,12 @@ import {
   listarTodos, importarDoMercadoLivre, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
-} from "./dados.js?v=a59061ed5a";
+} from "./dados.js?v=712d878128";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=a59061ed5a";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=a59061ed5a";
+} from "./comum.js?v=712d878128";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=712d878128";
 
 const $ = (s) => document.querySelector(s);
 const OUTRAS = LOJAS.filter((l) => l.id !== "ml");
@@ -596,7 +596,7 @@ function chatInicio() {
   $("#chat-mensagens").innerHTML = "";
   $("#erro-link").textContent = "";
   msg("bot", LEITURA_AUTOMATICA_ML
-    ? "Oi, Gey! ✦ Me manda o <strong>link do Mercado Livre</strong> do produto. Se quiser, anexa um <strong>print do anúncio</strong> 📎 ou toque no 🎤 e me conta o que sabe: eu monto o anúncio pra você."
+    ? "Oi, Gey! ✦ Me manda o <strong>link do Mercado Livre</strong> do produto (pode ser o seu link de afiliado) que eu abro o anúncio e monto tudo pra você. Se quiser, anexa também um <strong>print</strong> 📎 ou fala no 🎤 o que sabe.<br><br>Também cuido dos anúncios que já estão no ar: é só pedir, por exemplo “muda o preço do vestido para 79,90”, “pausa a air fryer”, “coloca o fone no Natal”, “exclui a garrafa” ou “lista as promos do dia”."
     : "Oi, Gey! ✦ Pra montar o anúncio eu preciso de duas coisas:<br>1. o <strong>link do Mercado Livre</strong> (vai no botão de compra)<br>2. o <strong>print do anúncio</strong> 📎, ou uma foto do produto com o <strong>nome e o preço</strong> (pode escrever ou falar no 🎤)<br><br>Pode mandar tudo junto ou um de cada vez.<br><br>Também cuido dos anúncios que já estão no ar: é só pedir, por exemplo “muda o preço do vestido para 79,90”, “pausa a air fryer”, “coloca o fone no Natal”, “exclui a garrafa” ou “lista as promos do dia”.");
 }
 
@@ -818,7 +818,7 @@ async function responder(texto, imagens) {
 
 function pedirPrint() {
   chat.etapa = "link";
-  msg("bot", "Link anotado ✓ Eu não consigo abrir o Mercado Livre sozinho, então agora me manda o <strong>print do anúncio</strong> 📎 (com nome e preço aparecendo).<br><br>Sem print? Manda uma <strong>foto do produto</strong> e escreve (ou fala no 🎤) o <strong>nome e o preço</strong>, por exemplo: “Vestido midi de linho, R$ 89,90”.");
+  msg("bot", "Link anotado ✓ Dessa vez o Mercado Livre não me deixou abrir esse anúncio, então me manda o <strong>print do anúncio</strong> 📎 (com nome e preço aparecendo).<br><br>Sem print? Manda uma <strong>foto do produto</strong> e escreve (ou fala no 🎤) o <strong>nome e o preço</strong>, por exemplo: “Vestido midi de linho, R$ 89,90”.");
 }
 
 function adicionarFotosAoRascunho(imagens) {
@@ -827,7 +827,7 @@ function adicionarFotosAoRascunho(imagens) {
 
 async function criar(imagens, texto) {
   chat.etapa = "ocupado";
-  const t = digitando("lendo o anúncio");
+  const t = digitando(imagens.length || texto ? "lendo o anúncio" : "abrindo o anúncio no Mercado Livre (leva uns segundos)");
   try {
     let produto, mensagem = "", faltando = [];
     try {

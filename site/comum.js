@@ -10,7 +10,7 @@ export const LOJAS = [
 // A API do Mercado Livre exige um app (que hoje não conseguimos criar). Sem ele, o link não é lido
 // automaticamente: o caminho principal é link + print do anúncio (ou foto + nome + preço).
 // Se um dia o app existir (secrets ML_CLIENT_ID/ML_CLIENT_SECRET), mude para true.
-export const LEITURA_AUTOMATICA_ML = false;
+export const LEITURA_AUTOMATICA_ML = true; // o assistente (Claude) abre o link do anúncio
 
 export const TIPOS = {
   dia: { nome: "Promo do dia", curto: "do dia" },

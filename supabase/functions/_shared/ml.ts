@@ -101,6 +101,29 @@ export async function resolverLink(url: string): Promise<Ids> {
   throw new Error("Não encontrei o produto nesse link. Abra o link no navegador e confira se ele leva a um anúncio do Mercado Livre.");
 }
 
+// Segue os redirecionamentos de um link (afiliado meli.la, /sec/...) só pelos cabeçalhos, sem ler a página,
+// e devolve o endereço do anúncio. Se o Mercado Livre mandar para a tela de verificação, usa o destino
+// que ela traz no parâmetro "go" (é o próprio anúncio).
+export async function enderecoFinal(url: string): Promise<string> {
+  let atual = url;
+  for (let i = 0; i < 8; i++) {
+    try {
+      const u = new URL(atual);
+      const go = u.searchParams.get("go");
+      if (/account-verification/.test(u.pathname) && go && ehLinkMercadoLivre(go)) return go;
+      if (extrairIds(atual)) return atual;
+      const r = await fetch(atual, { method: "GET", redirect: "manual" });
+      await r.body?.cancel();
+      const destino = r.headers.get("location");
+      if (!destino) return atual;
+      atual = new URL(destino, atual).toString();
+    } catch {
+      return atual;
+    }
+  }
+  return atual;
+}
+
 export type ProdutoML = {
   ml_item_id: string | null;
   titulo: string;

@@ -3,9 +3,10 @@
 // modo "ajustar": { modo, rascunho, pedido }
 // modo "gerenciar": { modo, pedido, produtos: [resumo], imagens: n }  -> pedidos sobre anúncios publicados
 // Secrets: ANTHROPIC_API_KEY (obrigatório). ML_CLIENT_ID / ML_CLIENT_SECRET (opcionais, melhoram os dados).
+// Sem a API do Mercado Livre, o Claude abre o link com as ferramentas web_fetch/web_search dele.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { buscarProduto, ehLinkMercadoLivre, type ProdutoML } from "../_shared/ml.ts";
+import { buscarProduto, ehLinkMercadoLivre, enderecoFinal, type ProdutoML } from "../_shared/ml.ts";
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -19,11 +20,16 @@ const MODELO = "claude-opus-5-5";
 
 const SISTEMA = `Você é o assistente do painel da Gey, que divulga ofertas (links de afiliado) numa vitrine de achadinhos.
 Sua tarefa é montar um anúncio a partir do link do Mercado Livre, das imagens (prints do anúncio ou fotos do produto) e do texto que ela mandar.
-Você não consegue abrir o link: os dados vêm do print, das fotos e do texto (e dos "dados do Mercado Livre", quando vierem).
+
+Lendo o link:
+- Quando as ferramentas web_fetch e web_search estiverem disponíveis, abra o anúncio com web_fetch (o endereço final do anúncio, se vier; senão o link dela) e leia título, preço atual, preço anterior (riscado), nota, número de avaliações, descrição e as fotos do produto.
+- Se a página não abrir (erro, bloqueio ou tela de verificação/login), tente UMA busca com web_search usando o nome do produto que aparece no endereço (ou o código MLB) para descobrir o título. Preço vindo de busca pode estar desatualizado: não use; deixe preco null e cite "preço" em "faltando".
+- fotos_link: endereços completos (https) das fotos do produto que aparecem na página do anúncio (normalmente em http2.mlstatic.com), da principal para as outras, no máximo 8. Nunca monte nem adivinhe endereços. Se não leu a página, lista vazia.
+- lido_do_link: true só se você conseguiu ler a página do anúncio.
 
 Regras:
 - Responda sempre chamando a ferramenta "anuncio". Nunca responda só com texto.
-- Nunca invente dados. Preço, preço anterior, nota e número de avaliações só entram se aparecerem nas imagens, no texto da Gey ou nos dados do Mercado Livre; caso contrário use null e cite o campo em "faltando".
+- Nunca invente dados. Preço, preço anterior, nota e número de avaliações só entram se aparecerem na página do anúncio, nas imagens, no texto da Gey ou nos dados do Mercado Livre; caso contrário use null e cite o campo em "faltando".
 - Se houver "dados do Mercado Livre", eles são a fonte mais confiável para preço, avaliações e categoria. As imagens e o texto da Gey servem para completar o que faltar.
 - Preços em reais, como número (ex.: 1299.9).
 - Título: claro e curto (até ~70 caracteres), sem CAIXA ALTA, sem emojis, com o que o produto é e a característica principal.
@@ -49,12 +55,14 @@ const FERRAMENTA = {
       categoria: { type: ["string", "null"] },
       tags: { type: "array", items: { type: "string" } },
       imagens_produto: { type: "array", items: { type: "integer" } },
+      fotos_link: { type: "array", items: { type: "string" } },
+      lido_do_link: { type: "boolean" },
       faltando: { type: "array", items: { type: "string" } },
       mensagem: { type: "string" },
     },
     required: [
       "titulo", "descricao", "preco", "preco_original", "avaliacao_media", "avaliacao_total",
-      "categoria", "tags", "imagens_produto", "faltando", "mensagem",
+      "categoria", "tags", "imagens_produto", "fotos_link", "lido_do_link", "faltando", "mensagem",
     ],
     additionalProperties: false,
   },
@@ -63,7 +71,7 @@ const FERRAMENTA = {
 type Campos = {
   titulo: string | null; descricao: string | null; preco: number | null; preco_original: number | null;
   avaliacao_media: number | null; avaliacao_total: number | null; categoria: string | null;
-  tags: string[]; imagens_produto: number[]; faltando: string[]; mensagem: string;
+  tags: string[]; imagens_produto: number[]; fotos_link: string[]; lido_do_link: boolean; faltando: string[]; mensagem: string;
 };
 
 const normal = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -80,11 +88,22 @@ function categoriaDaLista(nome: string | null | undefined, lista: string[]): str
 
 function validar(x: any): Campos | null {
   if (!x || typeof x !== "object" || typeof x.mensagem !== "string" || !Array.isArray(x.tags)) return null;
+  if (!Array.isArray(x.fotos_link)) x.fotos_link = [];
+  if (!Array.isArray(x.imagens_produto)) x.imagens_produto = [];
+  if (!Array.isArray(x.faltando)) x.faltando = [];
+  x.lido_do_link = x.lido_do_link === true;
   return x as Campos;
 }
 
-async function perguntarAoClaude(conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[]): Promise<Campos> {
-  const campos = validar(await chamarFerramenta(conteudo, SISTEMA, FERRAMENTA));
+// Ferramentas do próprio Claude para abrir o link do anúncio (rodam nos servidores da Anthropic).
+const DOMINIOS_ML = ["mercadolivre.com.br", "mercadolivre.com", "mercadolibre.com", "meli.la", "mlstatic.com"];
+const FERRAMENTAS_WEB = [
+  { type: "web_fetch_20260318", name: "web_fetch", max_uses: 3, allowed_domains: DOMINIOS_ML, max_content_tokens: 60000 },
+  { type: "web_search_20260318", name: "web_search", max_uses: 2 },
+];
+
+async function perguntarAoClaude(conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[], web = false): Promise<Campos> {
+  const campos = validar(await chamarFerramenta(conteudo, SISTEMA, FERRAMENTA, web ? FERRAMENTAS_WEB : []));
   if (!campos) throw new Error("A IA não devolveu o anúncio. Tente de novo.");
   return campos;
 }
@@ -94,21 +113,29 @@ async function chamarFerramenta(
   conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[],
   sistema: string,
   ferramenta: { name: string } & Record<string, unknown>,
+  extras: Record<string, unknown>[] = [],
 ): Promise<unknown> {
   const client = new Anthropic();
+  const tools = [...extras, ferramenta] as unknown as Anthropic.Beta.Messages.BetaToolUnion[];
+  const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [{ role: "user", content: conteudo }];
   let resp;
   try {
-    resp = await client.beta.messages.create({
-      model: MODELO,
-      max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium" },
-      system: sistema,
-      tools: [ferramenta as unknown as Anthropic.Beta.Messages.BetaTool],
-      tool_choice: { type: "auto" },
-      messages: [{ role: "user", content: conteudo }],
-    });
+    // Com as ferramentas web o servidor pode pausar a resposta (pause_turn): devolve e deixa continuar.
+    for (let volta = 0; volta < 4; volta++) {
+      resp = await client.beta.messages.create({
+        model: MODELO,
+        max_tokens: 16000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "medium" },
+        system: sistema,
+        tools,
+        tool_choice: { type: "auto" },
+        messages,
+      });
+      if (resp.stop_reason !== "pause_turn") break;
+      messages.push({ role: "assistant", content: resp.content as Anthropic.Beta.Messages.BetaContentBlockParam[] });
+    }
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) throw new Error("A chave da IA (ANTHROPIC_API_KEY) não está configurada ou é inválida.");
     if (e instanceof Anthropic.RateLimitError) throw new Error("A IA está ocupada agora. Tente de novo em instantes.");
@@ -116,6 +143,7 @@ async function chamarFerramenta(
     if (e instanceof Anthropic.APIError) throw new Error(`A IA respondeu com erro ${e.status}.`);
     throw e;
   }
+  if (!resp) throw new Error("A IA não respondeu. Tente de novo.");
   if (resp.stop_reason === "refusal") throw new Error("A IA não quis processar esse conteúdo.");
   if (resp.stop_reason === "max_tokens") throw new Error("A resposta da IA ficou incompleta. Tente de novo.");
   const bloco = resp.content.find((b) => b.type === "tool_use" && b.name === ferramenta.name);
@@ -262,7 +290,7 @@ Deno.serve(async (req: Request) => {
               avaliacao_media: atual.avaliacao_media, avaliacao_total: atual.avaliacao_total, categoria: atual.categoria, tags: atual.tags,
             })}\n\nA Gey pediu este ajuste: "${String(corpo.pedido ?? "").slice(0, 1000)}"\n\n` +
             `Devolva o anúncio inteiro com o ajuste aplicado e mantenha igual tudo o que ela não pediu para mudar. ` +
-            `imagens_produto deve ser uma lista vazia. Em "mensagem", confirme o que mudou.`,
+            `imagens_produto e fotos_link devem ser listas vazias e lido_do_link false. Em "mensagem", confirme o que mudou.`,
         },
       ]);
       campos.categoria = categoriaDaLista(campos.categoria, categorias) ?? categoriaDaLista(atual.categoria, categorias);
@@ -277,12 +305,16 @@ Deno.serve(async (req: Request) => {
       .filter((u: unknown) => typeof u === "string" && (/^https:\/\//.test(u) || (DATA_RE.test(u) && u.length < 6_000_000)))
       .slice(0, 6);
 
+    // 1) API oficial do Mercado Livre (só responde com credenciais de app; sem elas, segue para a leitura pelo Claude).
     let ml: ProdutoML | null = null;
     try {
-      ml = await buscarProduto(link);
+      if (Deno.env.get("ML_CLIENT_ID")) ml = await buscarProduto(link);
     } catch (e) {
       console.warn("ML indisponível:", String(e));
     }
+    // 2) Sem a API, o Claude abre o anúncio com as ferramentas web dele.
+    const lerPeloClaude = !ml;
+    const destino = lerPeloClaude ? await enderecoFinal(link) : link;
 
     const conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[] = [
       ...imagens.map((url): Anthropic.Beta.Messages.BetaContentBlockParam => {
@@ -295,21 +327,25 @@ Deno.serve(async (req: Request) => {
         type: "text",
         text:
           `Link do Mercado Livre: ${link}\n` +
+          (lerPeloClaude && destino !== link ? `Endereço final do anúncio: ${destino}\n` : "") +
           `Imagens enviadas: ${imagens.length}\n` +
           `Dados do Mercado Livre: ${ml ? JSON.stringify({ ...ml, fotos: `${ml.fotos.length} fotos` }) : "indisponíveis"}\n` +
           `Categorias da vitrine (escolha exatamente uma destas): ${categorias.join(", ") || "nenhuma ainda"}\n` +
           `Texto da Gey: ${String(corpo.texto ?? "").slice(0, 2000) || "(nenhum)"}`,
       },
     ];
-    if (!imagens.length && !ml && !String(corpo.texto ?? "").trim()) {
-      return resposta({ erro: "Só com o link eu não consigo: me manda o print do anúncio, ou uma foto com o nome e o preço." }, 422);
+    const campos = await perguntarAoClaude(conteudo, lerPeloClaude);
+    const fotosLink = campos.fotos_link
+      .filter((u) => typeof u === "string" && /^https:\/\/([\w-]+\.)*mlstatic\.com\/\S+\.(jpe?g|webp|png)(\?\S*)?$/i.test(u))
+      .slice(0, 8);
+    // Só o link e nada foi lido: aí sim pede o print.
+    if (!imagens.length && !ml && !String(corpo.texto ?? "").trim() && !campos.lido_do_link && !campos.titulo) {
+      return resposta({ erro: "Não consegui abrir esse anúncio sozinho: me manda o print do anúncio, ou uma foto com o nome e o preço." }, 422);
     }
-
-    const campos = await perguntarAoClaude(conteudo);
     campos.categoria = categoriaDaLista(campos.categoria, categorias) ?? categoriaDaLista(ml?.categoria, categorias);
     if (!campos.categoria && !campos.faltando.includes("categoria")) campos.faltando.push("categoria");
     const fotosProduto = campos.imagens_produto.filter((i) => i >= 0 && i < imagens.length).map((i) => imagens[i]);
-    const fotos = [...(ml?.fotos ?? []), ...fotosProduto];
+    const fotos = [...new Set([...(ml?.fotos ?? []), ...fotosLink, ...fotosProduto])];
     if (!fotos.length) fotos.push(...imagens); // só prints: usa o print até ela mandar uma foto
 
     return resposta({
@@ -327,7 +363,8 @@ Deno.serve(async (req: Request) => {
         fotos,
         disponivel: ml?.disponivel ?? true,
       },
-      fonte: ml ? "mercado_livre+ia" : "ia",
+      fonte: ml ? "mercado_livre+ia" : campos.lido_do_link ? "link+ia" : "ia",
+      lido_do_link: Boolean(ml) || campos.lido_do_link,
     });
   } catch (e) {
     return resposta({ erro: e instanceof Error ? e.message : String(e) }, 502);
