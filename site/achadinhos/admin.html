@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Painel da Gey · Achadinhos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vitrine.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="painel">
+  <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: nada vai para o ar de verdade. <button id="resetar-demo">recomeçar exemplos</button></div>
+
+  <header class="p-topo">
+    <a class="v-marca" href="./">Achadinhos <span>da Gey</span></a>
+    <div class="p-topo__acoes">
+      <a href="./" target="_blank">ver vitrine ↗</a>
+      <button id="sair" hidden>sair</button>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="p-cartao p-login" id="tela-login" hidden>
+    <h1>Oi, Gey ✦</h1>
+    <p>Entre para cadastrar as promoções.</p>
+    <form id="form-login">
+      <label>e-mail <input type="email" name="email" required autocomplete="username"></label>
+      <label>senha <input type="password" name="senha" required autocomplete="current-password"></label>
+      <button class="p-botao" type="submit">entrar</button>
+      <p class="p-erro" id="erro-login" role="alert"></p>
+    </form>
+  </section>
+
+  <main id="tela-painel" hidden>
+    <!-- PASSO 1: link -->
+    <section class="p-cartao" id="passo-link">
+      <p class="p-passo">nova oferta</p>
+      <h1>Cole o link do Mercado Livre</h1>
+      <form id="form-link" class="p-link">
+        <input id="link-ml" type="url" inputmode="url" placeholder="https://mercadolivre.com/sec/…" required>
+        <button class="p-botao" type="submit" id="buscar">buscar produto</button>
+      </form>
+      <p class="p-dica">Use o seu <strong>link de afiliado</strong> (o que o Mercado Livre gera no botão “Compartilhar” do programa de afiliados). É ele que vai no botão da vitrine.</p>
+      <p class="p-erro" id="erro-link" role="alert"></p>
+    </section>
+
+    <!-- PASSO 2: conferir e publicar -->
+    <section class="p-cartao" id="passo-oferta" hidden>
+      <p class="p-passo" id="titulo-passo">confira e publique</p>
+      <div class="p-previa">
+        <img id="previa-foto" alt="">
+        <div class="p-previa__info">
+          <label>título <textarea id="campo-titulo" rows="2"></textarea></label>
+          <p class="p-previa__preco" id="previa-preco"></p>
+          <p class="p-previa__nota" id="previa-nota"></p>
+          <p class="p-previa__fotos" id="previa-fotos"></p>
+        </div>
+      </div>
+
+      <fieldset class="p-grupo">
+        <legend>Que tipo de oferta é?</legend>
+        <div class="p-pilulas" id="tipos">
+          <label><input type="radio" name="tipo" value="dia"> <span>✦ promo do dia<small>sai da vitrine hoje às 23h59</small></span></label>
+          <label><input type="radio" name="tipo" value="semana"> <span>promo da semana<small>fica 7 dias</small></span></label>
+          <label><input type="radio" name="tipo" value="achadinho" checked> <span>achadinho<small>fica até você tirar</small></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="p-grupo p-pergunta">
+        <legend>Gey, esse produto tem em mais canais de venda?</legend>
+        <div class="p-simnao">
+          <button type="button" data-outros="sim">sim</button>
+          <button type="button" data-outros="nao" class="ativo">não</button>
+        </div>
+        <div class="p-outros" id="outros" hidden>
+          <label><span class="ponto ponto--amazon"></span> Amazon <input type="url" id="link-amazon" placeholder="cole o link da Amazon (opcional)"></label>
+          <label><span class="ponto ponto--shopee"></span> Shopee <input type="url" id="link-shopee" placeholder="cole o link da Shopee (opcional)"></label>
+          <label><span class="ponto ponto--tiktok"></span> TikTok Shop <input type="url" id="link-tiktok" placeholder="cole o link do TikTok (opcional)"></label>
+          <p class="p-dica">Só aparece na vitrine o botão da loja que você preencher.</p>
+        </div>
+      </fieldset>
+
+      <details class="p-grupo p-mais">
+        <summary>categoria e tags (já vieram do Mercado Livre)</summary>
+        <label>categoria <input id="campo-categoria" list="lista-categorias"></label>
+        <datalist id="lista-categorias"></datalist>
+        <label>tags, separadas por vírgula <input id="campo-tags" placeholder="ex.: cozinha, presente, natal"></label>
+      </details>
+
+      <div class="p-acoes">
+        <button type="button" class="p-botao p-botao--linha" id="cancelar">cancelar</button>
+        <button type="button" class="p-botao" id="publicar">publicar na vitrine</button>
+      </div>
+      <p class="p-erro" id="erro-publicar" role="alert"></p>
+    </section>
+
+    <!-- LISTA -->
+    <section class="p-cartao">
+      <div class="p-lista__cabeca">
+        <h2>Na vitrine</h2>
+        <input id="filtro-lista" type="search" placeholder="procurar…">
+      </div>
+      <ul class="p-lista" id="lista"></ul>
+    </section>
+  </main>
+
+  <div class="p-toast" id="toast" role="status" hidden></div>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
