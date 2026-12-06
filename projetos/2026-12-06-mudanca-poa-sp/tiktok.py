@@ -29,11 +29,11 @@ SHOTS = [
     ("GX010114", 4.5, None),
     ("GX010113", 9.0, 0.6),
     ("GX010106", 24.0, None),
-    ("GH010116", 9.0, 0.5),    # casa sendo esvaziada
-    ("GH010116", 13.0, 0.45),
+    ("GX010104", 30.0, None),
+    ("GH010116", 11.1, 0.5),   # casa sendo esvaziada
     ("GX010123", 8.0, None),   # "recebi uma proposta"
     ("GX010120", 6.5, None),   # elevador em SP
-    ("GX010120", 11.0, None),
+    ("GX010122", 15.0, None),
     ("GX010120", 16.5, None),
     ("GX010123", 20.0, None),
     ("GH010125", 3.0, None),   # Barueri
@@ -66,7 +66,7 @@ def main():
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(raw), "-af", "loudnorm=I=-16:TP=-2",
                     "-ar", "48000", str(PROJ / music)], check=True)
     spec = [{"out": str(PROJ / "graphics" / "tk_frase.png"), "template": "center_phrase", "W": W, "H": H,
-             "data": {"text": FRASE, "top": 0.42, "size": 0.092}}]
+             "data": {"text": FRASE, "top": 0.665, "size": 0.08}}]
     sp = WORK / "tk_specs.json"
     sp.write_text(json.dumps(spec, ensure_ascii=False))
     subprocess.run(["node", str(ROOT / "graphics" / "render.js"), str(sp)], check=True)

@@ -191,25 +191,25 @@
     },
     {
       "id": "t15",
-      "src": "raw/GH010116.MP4",
-      "in": 9.0,
-      "out": 11.609,
+      "src": "raw/GX010104.MP4",
+      "in": 30.0,
+      "out": 32.609,
       "frame": {
         "scale": 1.0,
-        "cx": 0.5,
+        "cx": 0.508,
         "cy": 0.5
       },
       "mute": true,
-      "note": "b-roll"
+      "note": "rosto"
     },
     {
       "id": "t16",
       "src": "raw/GH010116.MP4",
-      "in": 13.0,
-      "out": 15.609,
+      "in": 11.1,
+      "out": 13.709,
       "frame": {
         "scale": 1.0,
-        "cx": 0.792,
+        "cx": 0.784,
         "cy": 0.5
       },
       "mute": true,
@@ -243,12 +243,12 @@
     },
     {
       "id": "t19",
-      "src": "raw/GX010120.MP4",
-      "in": 11.0,
-      "out": 13.609,
+      "src": "raw/GX010122.MP4",
+      "in": 15.0,
+      "out": 17.609,
       "frame": {
         "scale": 1.0,
-        "cx": 0.588,
+        "cx": 0.446,
         "cy": 0.5
       },
       "mute": true,
