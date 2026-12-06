@@ -1,7 +1,8 @@
 # Backend da vitrine de achadinhos (Supabase)
 
-## 1. Banco
-SQL Editor > New query > cole `migrations/20261206000000_achadinhos.sql` > Run.
+## 1. Banco (tudo de uma vez)
+SQL Editor > New query > cole o arquivo **`SETUP-COMPLETO.sql`** > Run.
+Ele cria/atualiza tabelas, permissões, o espaço de fotos e as categorias. Pode rodar de novo sem medo: não apaga nem duplica nada.
 
 Depois cadastre quem pode publicar (troque pelo e-mail da Gey):
 ```sql
@@ -9,9 +10,6 @@ insert into public.admins (email) values ('email-da-gey@exemplo.com');
 ```
 E crie o login dela em Authentication > Users > Add user (e-mail + senha, "Auto Confirm User").
 Em Authentication > Sign In / Providers, desligue "Allow new users to sign up".
-
-## 1b. Fotos
-Rode também `migrations/20261207000000_fotos.sql` (cria o espaço das fotos e prints).
 
 ## 2. IA do assistente
 Crie uma chave em console.anthropic.com (API Keys) e salve em Edge Functions > Secrets como `ANTHROPIC_API_KEY`.
@@ -44,6 +42,12 @@ $$);
 ```
 
 ## 5. Site
-Preencha `site/achadinhos/config.js` com a Project URL e a anon public key.
+Preencha `site/config.js` com a Project URL e a anon public key.
 
 Sem editor/CLI: os arquivos de `colar-no-painel/` são as funções em arquivo único, para colar no editor do painel do Supabase.
+
+## Se algo der erro no painel
+- **"ainda não está instalada no Supabase"**: a função (assistente ou ml-importar) não foi publicada. O painel continua funcionando: o chat monta o anúncio com perguntas.
+- **Foto anexa mas aparece aviso de "foto guardada dentro do anúncio"**: o espaço de fotos não existe. Rode o `SETUP-COMPLETO.sql`.
+- **"Sua conta ainda não está liberada como admin"**: o e-mail do login não está na tabela `admins`.
+- **Categorias não editam**: rode o `SETUP-COMPLETO.sql` (cria a tabela `categorias`).

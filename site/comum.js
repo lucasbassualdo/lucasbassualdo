@@ -70,3 +70,42 @@ export function expiracaoPara(tipo) {
   if (tipo === "semana") return new Date(Date.now() + 7 * 86400000).toISOString();
   return null;
 }
+
+// Categorias de fábrica. A lista que vale é a da tabela "categorias" (a Gey edita no painel);
+// esta só é usada enquanto a tabela não existe ou no modo demonstração.
+export const CATEGORIAS_PADRAO = [
+  ["Casa", "img/cat-casa.webp"],
+  ["Mesa", "img/cat-mesa.webp"],
+  ["Banho", "img/cat-banho.webp"],
+  ["Saúde", "img/cat-saude.webp"],
+  ["Bem-estar", "img/cat-fitness.webp"],
+  ["Beleza", "img/cat-beleza.webp"],
+  ["Acessórios", "img/cat-moda.webp"],
+  ["Moda infantil", "img/cat-bebes.webp"],
+  ["Moda praia", "img/cat-moda-praia.webp"],
+  ["Lingerie", "img/cat-lingerie.webp"],
+  ["Moda masculina", "img/cat-moda-masculina.webp"],
+  ["Calçados", "img/cat-calcados.webp"],
+  ["Decoração", "img/cat-decoracao.webp"],
+  ["Volta às aulas", "img/cat-volta-as-aulas.webp"],
+].map(([nome, imagem], i) => ({ id: `padrao-${i + 1}`, nome, imagem, ordem: (i + 1) * 10, ativa: true }));
+
+// Especial sazonal. Produtos com a tag abaixo entram no destaque da home.
+// Para a próxima campanha, troque nome, tag, textos e a data final.
+export const CAMPANHA = {
+  tag: "natal",
+  nome: "Natal & Ano Novo",
+  curto: "Natal",
+  chamada: "Presentes e achados para as festas",
+  texto: "Seleção da Gey para presentear, decorar e receber bem na virada.",
+  imagem: "img/hero-natal.webp",
+  ate: "2027-01-06T23:59:59-03:00",
+};
+
+export function campanhaAtiva(agora = new Date()) {
+  return !!CAMPANHA.tag && agora < new Date(CAMPANHA.ate);
+}
+
+export function naCampanha(p) {
+  return (p.tags ?? []).some((t) => semAcento(t) === CAMPANHA.tag);
+}

@@ -1,15 +1,42 @@
 import {
   modoDemo, resetarDemo, sessaoAtual, entrar, sair,
   listarTodos, importarDoMercadoLivre, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
-  assistenteCriar, assistenteAjustar,
+  assistenteCriar, assistenteAjustar, avisoFotos,
+  listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
 } from "./dados.js";
-import { LOJAS, TIPOS, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento } from "./comum.js";
+import {
+  LOJAS, TIPOS, CAMPANHA, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
+  campanhaAtiva, naCampanha,
+} from "./comum.js";
 
 const $ = (s) => document.querySelector(s);
 const OUTRAS = LOJAS.filter((l) => l.id !== "ml");
 
 let rascunho = null;   // produto em edição
 let todos = [];
+let categorias = [];   // ativas e inativas, na ordem da vitrine
+let avisouFotos = false;
+
+function avisarFotos() {
+  if (avisoFotos && !avisouFotos) {
+    avisouFotos = true;
+    toast(avisoFotos);
+  }
+}
+
+function nomesCategorias() {
+  return categorias.filter((c) => c.ativa !== false).map((c) => c.nome);
+}
+function categoriaValida(nome) {
+  return !!nome && nomesCategorias().some((c) => semAcento(c) === semAcento(nome));
+}
+function nomeOficial(nome) {
+  return nomesCategorias().find((c) => semAcento(c) === semAcento(nome)) ?? nome;
+}
+function comCampanha(tags, sim) {
+  const sem = (tags ?? []).filter((t) => semAcento(t) !== CAMPANHA.tag);
+  return sim ? [...sem, CAMPANHA.tag] : sem;
+}
 
 function toast(msg) {
   const t = $("#toast");
@@ -28,7 +55,7 @@ async function iniciar() {
   $("#sair").hidden = !user || modoDemo;
   if (user) {
     chatInicio();
-    await carregarLista();
+    await Promise.all([carregarLista(), carregarCategorias()]);
   }
 }
 
@@ -88,6 +115,7 @@ async function adicionarArquivos(arquivos) {
       const url = await enviarFoto(a);
       rascunho.fotos = [...(rascunho.fotos ?? []), url];
       renderFotos();
+      avisarFotos();
     }
   } catch (err) {
     toast(err.message);
@@ -164,10 +192,16 @@ function abrirRascunho(p, { editando = false, origem = "ml", motivo = "" } = {})
     campo.value = p[l.chave] ?? "";
     campo.classList.remove("invalido");
   }
-  $("#campo-categoria").value = p.categoria ?? "";
-  $("#campo-tags").value = (p.tags ?? []).join(", ");
-  $("#lista-categorias").innerHTML = [...new Set(todos.map((x) => x.categoria).filter(Boolean))]
-    .map((c) => `<option value="${esc(c)}">`).join("");
+  const nomes = nomesCategorias();
+  const atual = p.categoria && !categoriaValida(p.categoria) ? p.categoria : null;
+  $("#campo-categoria").innerHTML =
+    `<option value="">escolha a categoria</option>` +
+    nomes.map((c) => `<option>${esc(c)}</option>`).join("") +
+    (atual ? `<option>${esc(atual)}</option>` : "");
+  $("#campo-categoria").value = p.categoria ? (atual ?? nomeOficial(p.categoria)) : "";
+  $("#campo-campanha").checked = naCampanha(p);
+  $("#linha-campanha").hidden = !campanhaAtiva() && !naCampanha(p);
+  $("#campo-tags").value = (p.tags ?? []).filter((t) => semAcento(t) !== CAMPANHA.tag).join(", ");
   $("#erro-publicar").textContent = "";
 
   $("#passo-link").hidden = true;
@@ -221,6 +255,7 @@ $("#publicar").addEventListener("click", async () => {
   const problema =
     !rascunho.fotos?.length ? "Anexe pelo menos uma foto (pode ser o print do anúncio)."
     : !titulo ? "O título não pode ficar vazio."
+    : !$("#campo-categoria").value ? "Escolha a categoria."
     : preco == null || preco <= 0 ? "Preencha o preço agora (ex.: 99,90)."
     : nota != null && (nota < 0 || nota > 5) ? "A nota vai de 0 a 5."
     : "";
@@ -242,7 +277,7 @@ $("#publicar").addEventListener("click", async () => {
     avaliacao_total: nota ? Math.round(avaliacoes ?? 0) || null : null,
     tipo,
     categoria: $("#campo-categoria").value.trim() || null,
-    tags: $("#campo-tags").value.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean),
+    tags: comCampanha($("#campo-tags").value.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean), $("#campo-campanha").checked),
   };
   if (precoMudou) produto.preco_atualizado_em = new Date().toISOString();
   if (produto.disponivel === undefined) produto.disponivel = true;
@@ -288,7 +323,7 @@ function renderLista() {
           <img src="${esc(p.fotos?.[0] ?? "")}" alt="">
           <div>
             <p class="p-item__titulo">${esc(p.titulo)}</p>
-            <p class="p-item__meta">${TIPOS[p.tipo]?.nome} · ${dinheiro(p.preco)} · ${esc(lojas)} · ${situacao(p)}</p>
+            <p class="p-item__meta">${naCampanha(p) ? `<span class="p-natal">${esc(CAMPANHA.nome)}</span> ` : ""}${TIPOS[p.tipo]?.nome} · ${esc(p.categoria ?? "sem categoria")} · ${dinheiro(p.preco)} · ${esc(lojas)} · ${situacao(p)}</p>
           </div>
           <div class="p-item__acoes">
             <button data-acao="editar" data-id="${esc(p.id)}">editar</button>
@@ -309,6 +344,7 @@ async function carregarLista() {
     return;
   }
   renderLista();
+  if (categorias.length) renderCategorias();
 }
 
 $("#filtro-lista").addEventListener("input", renderLista);
@@ -342,6 +378,107 @@ $("#lista").addEventListener("click", async (e) => {
   }
 });
 
+// ---------- categorias (a Gey gerencia a lista do menu da vitrine) ----------
+async function carregarCategorias() {
+  try {
+    categorias = await listarCategorias({ todas: true });
+  } catch (err) {
+    $("#lista-cats").innerHTML = `<li class="p-erro">Não consegui carregar as categorias: ${esc(err.message)}</li>`;
+    return;
+  }
+  renderCategorias();
+}
+
+function renderCategorias() {
+  const contagem = new Map();
+  for (const p of todos) if (p.categoria) contagem.set(p.categoria, (contagem.get(p.categoria) ?? 0) + 1);
+  $("#aviso-cats").hidden = !categoriasDeFabrica;
+  $("#lista-cats").innerHTML = categorias.map((c, i) => `
+    <li class="p-cat ${c.ativa === false ? "p-cat--oculta" : ""}" data-id="${esc(c.id)}">
+      <button type="button" class="p-cat__img" data-cat-acao="imagem" title="trocar imagem">
+        ${c.imagem ? `<img src="${esc(c.imagem)}" alt="">` : `<span>${esc(c.nome.slice(0, 1))}</span>`}
+      </button>
+      <input class="p-cat__nome" value="${esc(c.nome)}" aria-label="nome da categoria" data-nome-original="${esc(c.nome)}">
+      <span class="p-cat__n">${contagem.get(c.nome) ?? 0} ${(contagem.get(c.nome) ?? 0) === 1 ? "oferta" : "ofertas"}</span>
+      <div class="p-cat__acoes">
+        <button type="button" data-cat-acao="subir" ${i === 0 ? "disabled" : ""} aria-label="subir">↑</button>
+        <button type="button" data-cat-acao="descer" ${i === categorias.length - 1 ? "disabled" : ""} aria-label="descer">↓</button>
+        <button type="button" data-cat-acao="ocultar">${c.ativa === false ? "mostrar" : "ocultar"}</button>
+        <button type="button" data-cat-acao="excluir">excluir</button>
+      </div>
+    </li>`).join("");
+}
+
+async function acaoCategoria(fn, ok) {
+  try {
+    await fn();
+    if (ok) toast(ok);
+  } catch (err) {
+    toast(err.message);
+  }
+  await carregarCategorias();
+}
+
+$("#lista-cats").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-cat-acao]");
+  if (!b) return;
+  const li = b.closest("li");
+  const i = categorias.findIndex((c) => String(c.id) === li.dataset.id);
+  const c = categorias[i];
+  const acao = b.dataset.catAcao;
+  if (acao === "subir" || acao === "descer") {
+    const nova = [...categorias];
+    const j = acao === "subir" ? i - 1 : i + 1;
+    [nova[i], nova[j]] = [nova[j], nova[i]];
+    return acaoCategoria(() => reordenarCategorias(nova));
+  }
+  if (acao === "ocultar") {
+    return acaoCategoria(() => salvarCategoria({ ...c, ativa: c.ativa === false }), c.ativa === false ? "Categoria de volta no menu ✦" : "Categoria escondida do menu");
+  }
+  if (acao === "excluir") {
+    const n = todos.filter((p) => p.categoria === c.nome).length;
+    if (!confirm(`Excluir a categoria “${c.nome}”?${n ? `\n\n${n} oferta(s) continuam no ar, mas ficam sem aparecer no menu dessa categoria.` : ""}`)) return;
+    return acaoCategoria(() => excluirCategoria(c), "Categoria excluída");
+  }
+  if (acao === "imagem") {
+    const input = $("#input-img-cat");
+    input.onchange = async () => {
+      const arq = input.files[0];
+      input.value = "";
+      if (!arq) return;
+      toast("enviando imagem…");
+      await acaoCategoria(async () => salvarCategoria({ ...c, imagem: await enviarFoto(arq) }), "Imagem trocada ✦");
+    };
+    input.click();
+  }
+});
+
+$("#lista-cats").addEventListener("change", (e) => {
+  const campo = e.target.closest(".p-cat__nome");
+  if (!campo) return;
+  const c = categorias.find((x) => String(x.id) === campo.closest("li").dataset.id);
+  const novo = campo.value.trim();
+  if (!novo || novo === c.nome) {
+    campo.value = c.nome;
+    return;
+  }
+  acaoCategoria(async () => {
+    await renomearCategoria(c, novo);
+    await carregarLista();
+  }, `Agora se chama “${novo}” ✦`);
+});
+
+$("#form-nova-cat").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nome = $("#nova-cat").value.trim();
+  if (!nome) return;
+  const ordem = (categorias.at(-1)?.ordem ?? 0) + 10;
+  acaoCategoria(async () => {
+    await salvarCategoria({ nome, ordem, ativa: true, imagem: null });
+    $("#nova-cat").value = "";
+  }, `Categoria “${nome}” criada ✦`);
+});
+
 iniciar();
 
 // =====================================================================
@@ -353,6 +490,7 @@ const chat = {
   rascunho: null,
   pendentes: [],      // imagens enviadas antes do link
   anexos: [],         // [{ url } | { carregando: true }] na caixa de envio
+  feito: {},          // perguntas já respondidas: tipo, campanha, outros
 };
 
 const ROTULO_TIPO = { dia: "✦ promo do dia", semana: "promo da semana", achadinho: "achadinho" };
@@ -398,6 +536,7 @@ function cartaoPrevia(p, { comBotoes = false } = {}) {
         ${p.tipo ? `<span class="selo selo--${p.tipo} selo--estatico">${TIPOS[p.tipo].nome}</span>` : ""}
         <p class="chat__previa-titulo">${esc(p.titulo || "(sem título)")}</p>
         <p class="chat__previa-preco">${off ? `<s>${dinheiro(p.preco_original)}</s> ` : ""}<strong>${p.preco ? dinheiro(p.preco) : "preço a definir"}</strong>${off ? ` <small>-${off}%</small>` : ""}</p>
+        ${p.categoria || naCampanha(p) ? `<p class="chat__previa-nota">${esc(p.categoria ?? "")}${naCampanha(p) ? ` · <span class="p-natal">${esc(CAMPANHA.nome)}</span>` : ""}</p>` : ""}
         ${p.avaliacao_media ? `<p class="chat__previa-nota">★ ${String(p.avaliacao_media).replace(".", ",")} (${milhar(p.avaliacao_total ?? 0)})</p>` : ""}
         ${p.fotos?.length > 1 ? `<p class="chat__previa-nota">${p.fotos.length} fotos</p>` : ""}
         ${comBotoes ? `<div class="chat__previa-lojas">${lojas.map((l) => `<span class="comprar comprar--${l.id}">${l.botao}</span>`).join("")}</div>` : ""}
@@ -407,7 +546,7 @@ function cartaoPrevia(p, { comBotoes = false } = {}) {
 
 function chatInicio() {
   pararDeOuvir();
-  Object.assign(chat, { etapa: "link", link: null, rascunho: null, pendentes: [], textoPendente: "", anexos: [] });
+  Object.assign(chat, { etapa: "link", link: null, rascunho: null, pendentes: [], textoPendente: "", anexos: [], feito: {} });
   renderAnexos();
   $("#chat-mensagens").innerHTML = "";
   $("#erro-link").textContent = "";
@@ -432,9 +571,10 @@ async function anexar(arquivos) {
     try {
       marcador.url = await enviarFoto(arq);
       delete marcador.carregando;
+      avisarFotos();
     } catch (err) {
       chat.anexos.splice(chat.anexos.indexOf(marcador), 1);
-      toast(err.message);
+      msg("bot", `Não consegui anexar <em>${esc(arq.name || "a imagem")}</em>: ${esc(err.message)}`);
     }
     renderAnexos();
   }
@@ -548,9 +688,33 @@ async function responder(texto, imagens) {
     if (n && n > 0) {
       chat.rascunho.preco = n;
       msg("bot", `Anotado: <strong>${dinheiro(n)}</strong> ✓`);
-      return perguntarTipo();
+      return proximo();
     }
     return msg("bot", "Não entendi o preço. Escreve só o valor, por exemplo <strong>89,90</strong>.");
+  }
+
+  if (chat.etapa === "titulo") {
+    if (imagens.length) adicionarFotosAoRascunho(imagens);
+    if (!texto) return proximo();
+    chat.rascunho.titulo = texto.replace(/\s+/g, " ").slice(0, 120);
+    // Se ela já mandou o preço junto ("Air fryer 4L por 299,90"), aproveita.
+    const preco = texto.match(/(?:r\$|por)\s*([\d.]+,\d{2}|\d+(?:,\d{2})?)/i);
+    if (preco && !chat.rascunho.preco) {
+      chat.rascunho.preco = lerNumero(preco[1]);
+      chat.rascunho.titulo = texto.slice(0, preco.index).replace(/[\s,:-]*(\bpor\b)?[\s,:-]*$/i, "").slice(0, 120) || chat.rascunho.titulo;
+    }
+    msg("bot", "Anotado ✓");
+    return proximo();
+  }
+
+  if (chat.etapa === "categoria" && texto && !imagens.length) {
+    const achada = nomesCategorias().find((c) => semAcento(c) === semAcento(texto)) ??
+      nomesCategorias().find((c) => semAcento(texto).includes(semAcento(c)));
+    if (achada) {
+      chat.rascunho.categoria = achada;
+      msg("bot", `Categoria: <strong>${esc(achada)}</strong> ✓`);
+      return proximo();
+    }
   }
 
   if (chat.etapa === "links") {
@@ -577,11 +741,12 @@ async function responder(texto, imagens) {
   }
 
   // Revisão: fotos novas entram no anúncio; texto livre vira pedido de ajuste para a IA
-  if (imagens.length) {
+  if (imagens.length && chat.rascunho) {
     adicionarFotosAoRascunho(imagens);
     msg("bot", `Adicionei ${imagens.length > 1 ? "as fotos" : "a foto"} ao anúncio ✓` + cartaoPrevia(chat.rascunho));
     if (!texto) return repetirPergunta();
   }
+  if (!chat.rascunho) return;
   if (texto) return ajustar(texto);
 }
 
@@ -614,27 +779,67 @@ async function criar(imagens, texto) {
     chat.pendentes = [];
     chat.textoPendente = "";
     chat.rascunho = { ...produto, link_ml: chat.link, tipo: "achadinho", link_amazon: null, link_shopee: null, link_tiktok: null };
+    chat.feito = {};
+    if (chat.rascunho.categoria && categoriaValida(chat.rascunho.categoria)) chat.rascunho.categoria = nomeOficial(chat.rascunho.categoria);
     msg("bot",
       `${esc(mensagem || "Montei o anúncio:")}` + cartaoPrevia(chat.rascunho) +
       (faltando.length ? `<p class="chat__falta">Faltou: ${faltando.map(esc).join(", ")}</p>` : ""));
-    if (!chat.rascunho.fotos?.length) {
-      chat.etapa = "revisao";
-      return msg("bot", "Não achei nenhuma foto. Me manda uma foto do produto (ou um print) aqui no chat 📎");
-    }
-    if (!chat.rascunho.preco) {
-      chat.etapa = "preco";
-      return msg("bot", "Qual é o <strong>preço agora</strong>? (ex.: 89,90)");
-    }
-    perguntarTipo();
+    proximo();
   } catch (err) {
+    // Sem leitura automática: monta junto com ela, pergunta por pergunta, sem travar.
     pararDigitando(t);
-    chat.etapa = "link";
-    if (imagens.length) chat.pendentes = imagens;
+    chat.pendentes = [];
+    chat.textoPendente = "";
+    chat.feito = { manual: true };
+    chat.rascunho = {
+      link_ml: chat.link, tipo: "achadinho", fotos: [...imagens], titulo: null, preco: null, preco_original: null,
+      descricao: texto && texto.length > 60 ? texto.slice(0, 1500) : null, categoria: null, tags: [],
+      link_amazon: null, link_shopee: null, link_tiktok: null, disponivel: true,
+    };
     msg("bot",
-      `Não consegui montar sozinho: ${esc(err.message)}<br><br>` +
-      (imagens.length ? "Você pode preencher os dados num formulário rapidinho." : "Me manda um <strong>print do anúncio</strong>, ou toque no 🎤 e me fala o nome do produto e o preço, que eu tento de novo."),
-      [{ texto: "preencher eu mesma", acao: "manual" }]);
+      `Não consegui ler o anúncio sozinho (${esc(err.message)}). Sem problema: vamos montar juntas, é rapidinho ✦`,
+      [{ texto: "prefiro o formulário", acao: "editar" }]);
+    proximo();
   }
+}
+
+// Decide a próxima pergunta olhando o que ainda falta no anúncio.
+function proximo() {
+  const r = chat.rascunho;
+  if (!r) return;
+  if (!r.fotos?.length) {
+    chat.etapa = "revisao";
+    return msg("bot", "Me manda uma <strong>foto do produto</strong> (ou o print do anúncio) aqui no chat 📎");
+  }
+  if (!r.titulo) {
+    chat.etapa = "titulo";
+    return msg("bot", "Qual é o <strong>nome do produto</strong>? (ex.: Air fryer 4L digital Mondial)");
+  }
+  if (!r.preco) {
+    chat.etapa = "preco";
+    return msg("bot", "Qual é o <strong>preço agora</strong>? (ex.: 89,90)");
+  }
+  if (!chat.feito.tipo) return perguntarTipo();
+  if (!categoriaValida(r.categoria)) return perguntarCategoria();
+  r.categoria = nomeOficial(r.categoria);
+  if (campanhaAtiva() && !chat.feito.campanha) return perguntarCampanha();
+  if (!chat.feito.outros) return perguntarOutros();
+  return confirmar();
+}
+
+function perguntarCategoria() {
+  chat.etapa = "categoria";
+  const sugestao = chat.rascunho.categoria ? ` (a IA sugeriu “${esc(chat.rascunho.categoria)}”, que não está na lista)` : "";
+  msg("bot", `Em qual <strong>categoria</strong> ele entra?${sugestao}`,
+    nomesCategorias().map((c) => ({ texto: c, acao: "cat:" + c })));
+}
+
+function perguntarCampanha() {
+  chat.etapa = "campanha";
+  msg("bot", `Entra no especial <strong>${esc(CAMPANHA.nome)}</strong> da vitrine?`, [
+    { texto: "sim, é bom pra presente/festas", acao: "campanha:sim", principal: naCampanha(chat.rascunho) },
+    { texto: "não", acao: "campanha:nao" },
+  ]);
 }
 
 async function ajustar(pedido) {
@@ -688,26 +893,36 @@ function confirmar() {
 }
 
 function repetirPergunta() {
-  if (chat.etapa === "tipo") return perguntarTipo();
-  if (chat.etapa === "outros") return perguntarOutros();
-  if (chat.etapa === "preco") return msg("bot", "Qual é o <strong>preço agora</strong>? (ex.: 89,90)");
+  if (!chat.rascunho) return;
   if (chat.etapa === "links") return msg("bot", "Pode colar os outros links ou tocar em <strong>pronto</strong>.", [{ texto: "pronto", acao: "pronto", principal: true }]);
   if (chat.etapa === "confirmar") return confirmar();
-  if (chat.etapa === "revisao" && chat.rascunho?.fotos?.length) {
-    return chat.rascunho.preco ? perguntarTipo() : ((chat.etapa = "preco"), msg("bot", "Qual é o <strong>preço agora</strong>? (ex.: 89,90)"));
-  }
+  return proximo();
 }
 
 async function acao(a) {
+  if (!chat.rascunho && !["novo", "manual"].includes(a)) return;
   if (a.startsWith("tipo:")) {
     chat.rascunho.tipo = a.slice(5);
-    return perguntarOutros();
+    chat.feito.tipo = true;
+    return proximo();
+  }
+  if (a.startsWith("cat:")) {
+    chat.rascunho.categoria = a.slice(4);
+    return proximo();
+  }
+  if (a.startsWith("campanha:")) {
+    chat.rascunho.tags = comCampanha(chat.rascunho.tags, a === "campanha:sim");
+    chat.feito.campanha = true;
+    return proximo();
   }
   if (a === "outros:sim") {
     chat.etapa = "links";
     return msg("bot", "Cola aqui os links (<strong>Amazon</strong>, <strong>Shopee</strong> ou <strong>TikTok</strong>). Pode mandar todos de uma vez, eu separo cada um no botão certo.");
   }
-  if (a === "outros:nao" || a === "pronto") return confirmar();
+  if (a === "outros:nao" || a === "pronto") {
+    chat.feito.outros = true;
+    return confirmar();
+  }
   if (a === "continuar") return repetirPergunta();
   if (a === "trocar-link") {
     const link = chat.proximoLink;
@@ -720,7 +935,7 @@ async function acao(a) {
     return;
   }
   if (a === "editar") {
-    abrirRascunho(chat.rascunho, { origem: "ml" });
+    abrirRascunho(chat.rascunho, { origem: chat.feito.manual ? "manual" : "ml" });
     return;
   }
   if (a === "descartar") {
@@ -734,11 +949,7 @@ async function acao(a) {
   if (a === "publicar") {
     const p = chat.rascunho;
     if (!p.fotos?.length) return msg("bot", "Falta uma foto. Me manda uma aqui 📎");
-    if (!p.titulo) return ajustarFaltando("Qual é o título do produto?");
-    if (!p.preco) {
-      chat.etapa = "preco";
-      return msg("bot", "Falta o preço. Qual é o <strong>preço agora</strong>?");
-    }
+    if (!p.titulo || !p.preco || !categoriaValida(p.categoria)) return proximo();
     chat.etapa = "ocupado";
     const t = digitando("publicando");
     try {
@@ -757,10 +968,6 @@ async function acao(a) {
   }
 }
 
-function ajustarFaltando(pergunta) {
-  chat.etapa = "confirmar";
-  msg("bot", pergunta + " (é só escrever aqui)");
-}
 
 
 // ---------- voz (ditado pelo navegador, em português) ----------

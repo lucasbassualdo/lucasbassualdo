@@ -26,8 +26,8 @@ Regras:
 - Preços em reais, como número (ex.: 1299.9).
 - Título: claro e curto (até ~70 caracteres), sem CAIXA ALTA, sem emojis, com o que o produto é e a característica principal.
 - Descrição: 2 a 4 frases simples, em português do Brasil, dizendo o que é e por que vale a pena. Sem exageros e sem promessas que o anúncio não faz.
-- Categoria: uma categoria ampla de e-commerce (ex.: "Moda Feminina", "Casa e Cozinha", "Beleza e Cuidado Pessoal", "Bebês", "Eletrônicos"). Se a lista de categorias já usadas for informada, prefira uma delas.
-- Tags: 3 a 6 palavras-chave em minúsculas que alguém digitaria na busca.
+- Categoria: escolha exatamente uma das "categorias da vitrine" informadas, escrita igual. Só invente outra se nenhuma servir de jeito nenhum.
+- Tags: 3 a 6 palavras-chave em minúsculas que alguém digitaria na busca. Se for um bom presente ou item para as festas de fim de ano, inclua a tag "natal".
 - imagens_produto: índices (começando em 0) das imagens enviadas que são FOTOS DO PRODUTO. Prints da página inteira, com textos e botões, não contam.
 - mensagem: uma frase curta e simpática para a Gey dizendo o que você encontrou e, se faltar algo, o que ela precisa mandar.`;
 
@@ -117,8 +117,14 @@ Deno.serve(async (req: Request) => {
     return resposta({ erro: "Corpo inválido." }, 400);
   }
 
-  const { data: cats } = await sb.from("produtos").select("categoria").not("categoria", "is", null).limit(500);
-  const categorias = [...new Set((cats ?? []).map((c: any) => c.categoria))].slice(0, 40);
+  // Categorias da vitrine (tabela editada pela Gey); se não existir, usa as já usadas nos produtos.
+  let categorias: string[] = [];
+  const { data: tabela } = await sb.from("categorias").select("nome").eq("ativa", true).order("ordem");
+  if (tabela?.length) categorias = tabela.map((c: any) => c.nome);
+  else {
+    const { data: cats } = await sb.from("produtos").select("categoria").not("categoria", "is", null).limit(500);
+    categorias = [...new Set((cats ?? []).map((c: any) => c.categoria))].slice(0, 40) as string[];
+  }
 
   try {
     if (corpo.modo === "ajustar") {
@@ -140,8 +146,10 @@ Deno.serve(async (req: Request) => {
 
     const link = String(corpo.link ?? "").trim();
     if (!ehLinkMercadoLivre(link)) return resposta({ erro: "Esse link não é do Mercado Livre." }, 400);
+    // Fotos chegam como URL pública do Storage ou embutidas (data:image/...;base64) quando o Storage não está pronto.
+    const DATA_RE = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
     const imagens: string[] = (Array.isArray(corpo.imagens) ? corpo.imagens : [])
-      .filter((u: unknown) => typeof u === "string" && /^https:\/\//.test(u as string))
+      .filter((u: unknown) => typeof u === "string" && (/^https:\/\//.test(u) || (DATA_RE.test(u) && u.length < 6_000_000)))
       .slice(0, 6);
 
     let ml: ProdutoML | null = null;
@@ -152,14 +160,19 @@ Deno.serve(async (req: Request) => {
     }
 
     const conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[] = [
-      ...imagens.map((url) => ({ type: "image" as const, source: { type: "url" as const, url } })),
+      ...imagens.map((url): Anthropic.Beta.Messages.BetaContentBlockParam => {
+        const m = url.match(DATA_RE);
+        return m
+          ? { type: "image", source: { type: "base64", media_type: m[1] as "image/jpeg", data: m[2] } }
+          : { type: "image", source: { type: "url", url } };
+      }),
       {
         type: "text",
         text:
           `Link do Mercado Livre: ${link}\n` +
           `Imagens enviadas: ${imagens.length}\n` +
           `Dados do Mercado Livre: ${ml ? JSON.stringify({ ...ml, fotos: `${ml.fotos.length} fotos` }) : "indisponíveis"}\n` +
-          `Categorias já usadas na vitrine: ${categorias.join(", ") || "nenhuma ainda"}\n` +
+          `Categorias da vitrine (escolha exatamente uma destas): ${categorias.join(", ") || "nenhuma ainda"}\n` +
           `Texto da Gey: ${String(corpo.texto ?? "").slice(0, 2000) || "(nenhum)"}`,
       },
     ];

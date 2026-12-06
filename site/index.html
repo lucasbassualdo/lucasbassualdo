@@ -3,155 +3,178 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lucas &amp; Jay · uma família recomeçando com fé</title>
-  <meta name="description" content="Vendemos tudo em 5 dias, saímos de Porto Alegre e recomeçamos em São Paulo. Vlogs de família, mudança e fé.">
+  <title>Achadinhos da Gey · promoções e achados com desconto</title>
+  <meta name="description" content="Promoções do dia, da semana e achadinhos garimpados pela Gey. Você escolhe onde comprar: Mercado Livre, Amazon, Shopee ou TikTok Shop, pelo mesmo preço.">
+  <meta property="og:title" content="Achadinhos da Gey">
+  <meta property="og:description" content="Promoções garimpadas todos os dias. Escolha a loja e compre pelo mesmo preço.">
+  <meta property="og:image" content="img/hero-natal.webp">
+  <meta name="theme-color" content="#7A2E35">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="vitrine.css">
 </head>
 <body>
+  <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: produtos de exemplo. Conecte o Supabase em <code>config.js</code>.</div>
+
+  <div class="barra-aviso" aria-label="Avisos">
+    <p class="barra-aviso__msg" id="barra-aviso">✦ Ofertas novas todos os dias, garimpadas pela Gey</p>
+  </div>
 
   <header class="topo">
-    <a class="marca" href="#inicio">Lucas <span>&amp;</span> Jay</a>
-    <nav>
-      <a href="#ultimo-video">último vídeo</a>
-      <a href="#historia">nossa história</a>
-      <a href="#sobre">sobre nós</a>
-      <a href="achadinhos/">achadinhos da Gey</a>
-      <a class="botao botao--pequeno" href="#inscreva-se">inscreva-se</a>
-    </nav>
+    <div class="topo__linha">
+      <a class="v-marca marca" href="./" data-nav>Achadinhos <span>da Gey</span></a>
+      <form class="busca" id="form-busca" role="search">
+        <input id="busca" type="search" placeholder="O que você está procurando hoje?" autocomplete="off" aria-label="Buscar ofertas">
+        <button type="submit" aria-label="Buscar">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <nav class="topo__atalhos" aria-label="Atalhos">
+        <a href="?tipo=dia" data-nav class="atalho">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>Promo do dia</span>
+        </a>
+        <a href="?ver=tudo" data-nav class="atalho">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5zM9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Todas as ofertas</span>
+        </a>
+      </nav>
+    </div>
+    <nav class="menu-cats" id="menu-cats" aria-label="Categorias"></nav>
   </header>
 
-  <main id="inicio">
-
-    <!-- HERO: cartão de capítulo bordô + nota iOS -->
-    <section class="hero">
-      <div class="hero__texto entra">
-        <p class="sobretitulo">canal de família ✦ recomeço com fé</p>
-        <h1>Vendemos tudo em 5 dias e recomeçamos em São Paulo.</h1>
-        <p class="hero__sub">A família aos olhos dos pais: a nossa mudança de Porto Alegre para Barueri, os medos, a fé e o dia a dia de quem está começando de novo.</p>
-        <div class="hero__acoes">
-          <a class="botao" href="#ultimo-video">assistir o vlog</a>
-          <a class="botao botao--linha" href="#inscreva-se">acompanhar o recomeço</a>
-        </div>
-      </div>
-
-      <aside class="nota entra entra--2" aria-label="O que você encontra aqui">
-        <span class="nota__fita" aria-hidden="true"></span>
-        <p class="nota__rotulo">‹ Notas</p>
-        <h2 class="nota__titulo">o que tem no canal</h2>
-        <ol class="nota__lista">
-          <li>vlogs da nossa mudança</li>
-          <li>recomeçar em outro estado</li>
-          <li>fé no meio das decisões</li>
-          <li>a vida em família, do nosso jeito</li>
-        </ol>
-      </aside>
+  <!-- HOME -->
+  <main id="home">
+    <section class="hero" id="hero" aria-roledescription="carrossel" aria-label="Destaques">
+      <div class="hero__slides" id="hero-slides"></div>
+      <button class="hero__seta hero__seta--ant" id="hero-ant" aria-label="Destaque anterior">‹</button>
+      <button class="hero__seta hero__seta--prox" id="hero-prox" aria-label="Próximo destaque">›</button>
+      <div class="hero__pontos" id="hero-pontos"></div>
     </section>
 
-    <!-- ÚLTIMO VÍDEO -->
-    <section class="secao" id="ultimo-video">
+    <section class="confianca" aria-label="Por que comprar por aqui">
+      <div><strong>Ofertas garimpadas</strong><span>a Gey testa e seleciona</span></div>
+      <div><strong>Você escolhe a loja</strong><span>Mercado Livre, Amazon, Shopee ou TikTok</span></div>
+      <div><strong>Mesmo preço</strong><span>sem taxa nenhuma pra você</span></div>
+      <div><strong>Compra segura</strong><span>direto na loja oficial</span></div>
+    </section>
+
+    <section class="secao">
       <div class="secao__cabeca">
-        <p class="sobretitulo">último vídeo</p>
-        <h2>VENDEMOS TUDO EM 5 DIAS e nos mudamos pra São Paulo</h2>
+        <h2>Compre por categoria</h2>
       </div>
-
-      <div class="video">
-        <!-- Quando o vídeo estiver no ar, troque este bloco por:
-             <iframe src="https://www.youtube-nocookie.com/embed/ID_DO_VIDEO" title="..." allowfullscreen></iframe> -->
-        <a class="thumb" href="#" data-pendente="link do vídeo no YouTube" aria-label="Assistir no YouTube (em breve)">
-          <span class="thumb__selo">EM 5 DIAS</span>
-          <span class="thumb__titulo">VENDEMOS<br>TUDO</span>
-          <span class="thumb__rota">Porto Alegre → São Paulo</span>
-          <span class="thumb__play" aria-hidden="true"></span>
-          <span class="thumb__adesivo">em breve</span>
-        </a>
-
-        <div class="video__info">
-          <p>Recebemos uma proposta de trabalho e tivemos 5 dias pra decidir mudar de vida. Vendemos tudo, saímos de Porto Alegre e recomeçamos em São Paulo (Barueri), sem casa, morando em Airbnb e confiando que Deus estava guiando cada passo.</p>
-
-          <h3 class="capitulos__titulo">capítulos</h3>
-          <ol class="capitulos">
-            <li><span>00:00</span> Vendemos tudo em 5 dias</li>
-            <li><span>00:24</span> A vida no Sul (Porto Alegre)</li>
-            <li><span>01:36</span> A proposta: 5 dias pra decidir tudo</li>
-            <li><span>01:52</span> Recomeço em São Paulo</li>
-            <li><span>02:40</span> Deus nos trouxe até aqui</li>
-          </ol>
-        </div>
-      </div>
+      <div class="circulos" id="circulos"></div>
     </section>
 
-    <!-- NOSSA HISTÓRIA: capítulos em tela cheia -->
-    <section class="secao" id="historia">
-      <div class="secao__cabeca">
-        <p class="sobretitulo">nossa história até aqui</p>
-        <h2>Três capítulos, uma decisão</h2>
-      </div>
+    <section class="especial" id="especial" hidden></section>
 
-      <div class="capitulos-cards">
-        <article class="cap">
-          <p class="cap__numero">1 <span>✦</span></p>
-          <h3>a vida no sul</h3>
-          <p>Porto Alegre, a igreja, os amigos e a rotina que a gente achava que ia durar pra sempre.</p>
-        </article>
-        <article class="cap">
-          <p class="cap__numero">2 <span>✦</span></p>
-          <h3>5 dias pra decidir</h3>
-          <p>Uma proposta de trabalho, um prazo curto demais e a decisão mais louca das nossas vidas.</p>
-        </article>
-        <article class="cap">
-          <p class="cap__numero">3 <span>✦</span></p>
-          <h3>recomeço em são paulo</h3>
-          <p>Barueri, sem casa, morando em Airbnb e aprendendo a recomeçar como família.</p>
-        </article>
-      </div>
+    <div id="linhas"></div>
+
+    <section class="como">
+      <h2>Como funciona</h2>
+      <ol>
+        <li><span>1</span><strong>A Gey garimpa</strong><p>Todo dia ela caça as melhores promoções e achadinhos e coloca aqui.</p></li>
+        <li><span>2</span><strong>Você escolhe a loja</strong><p>O mesmo produto pode estar no Mercado Livre, na Amazon, na Shopee ou no TikTok Shop.</p></li>
+        <li><span>3</span><strong>Compra direto na loja</strong><p>O botão leva para a loja oficial. Você paga o mesmo preço, com a garantia da loja.</p></li>
+      </ol>
     </section>
-
-    <!-- PRÓXIMO VÍDEO: cartão de notificação -->
-    <section class="secao secao--estreita">
-      <div class="notificacao">
-        <div class="notificacao__icone" aria-hidden="true">▶</div>
-        <div>
-          <p class="notificacao__app">YouTube · em breve</p>
-          <p class="notificacao__texto"><strong>Próximo vídeo:</strong> a mudança pro apartamento novo.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- SOBRE NÓS -->
-    <section class="secao sobre" id="sobre">
-      <div class="sobre__foto" data-pendente="foto do casal">
-        <span class="sobre__adesivo">eu &amp; a Jay</span>
-        <span class="sobre__placeholder">foto do casal</span>
-      </div>
-      <div class="sobre__texto">
-        <p class="sobretitulo">sobre nós</p>
-        <h2>A família aos olhos dos pais</h2>
-        <p>Somos o Lucas e a Jay. Este canal conta a nossa vida em família do jeito que a gente vê: nós dois na frente da câmera e as crianças no lugar delas, vivendo a infância.</p>
-        <p>Se você sonha (ou tem medo) de recomeçar em outro lugar, a gente está mostrando esse caminho enquanto ainda está nele.</p>
-      </div>
-    </section>
-
-    <!-- CTA -->
-    <section class="cta" id="inscreva-se">
-      <p class="cta__numero">✦</p>
-      <h2>Acompanhe o nosso recomeço</h2>
-      <p>Um vídeo novo a cada etapa da mudança.</p>
-      <div class="cta__links">
-        <a class="botao botao--creme" href="#" data-pendente="link do canal no YouTube">YouTube</a>
-        <a class="botao botao--linha-creme" href="#" data-pendente="link do Instagram">Instagram</a>
-        <a class="botao botao--linha-creme" href="#" data-pendente="link do TikTok">TikTok</a>
-      </div>
-    </section>
-
   </main>
 
+  <!-- LISTAGEM (busca, categoria, tipo, especial) -->
+  <main id="listagem" hidden>
+    <div class="listagem__cabeca">
+      <nav class="trilha" id="trilha" aria-label="Você está em"></nav>
+      <h1 id="titulo-listagem">Ofertas</h1>
+      <p class="listagem__sub" id="sub-listagem"></p>
+    </div>
+
+    <div class="v-corpo">
+      <aside class="filtros" id="filtros" aria-label="Filtros">
+        <div class="filtros__cabeca">
+          <h2>Filtrar</h2>
+          <button class="filtros__fechar" id="fechar-filtros" aria-label="Fechar filtros">×</button>
+        </div>
+        <section class="filtro">
+          <h3>Tipo de oferta</h3>
+          <ul id="filtro-tipos" class="filtro-lista"></ul>
+        </section>
+        <section class="filtro">
+          <h3>Onde comprar</h3>
+          <div id="filtro-lojas"></div>
+        </section>
+        <section class="filtro">
+          <h3>Categorias</h3>
+          <ul id="filtro-cats" class="filtro-lista"></ul>
+        </section>
+        <section class="filtro" id="bloco-tags">
+          <h3>Tags</h3>
+          <div id="filtro-tags" class="tags"></div>
+        </section>
+        <button class="limpar" id="limpar">limpar filtros</button>
+        <button class="ver-ofertas" id="ver-ofertas">ver ofertas</button>
+      </aside>
+
+      <div class="resultado">
+        <div class="resultado__barra">
+          <button class="abrir-filtros" id="abrir-filtros">Filtrar</button>
+          <p id="contagem" aria-live="polite"></p>
+          <label class="ordem"><span>Ordenar por</span>
+            <select id="ordem">
+              <option value="recentes">Mais recentes</option>
+              <option value="desconto">Maior desconto</option>
+              <option value="menor">Menor preço</option>
+              <option value="avaliados">Mais bem avaliados</option>
+            </select>
+          </label>
+        </div>
+        <div class="filtros-ativos" id="filtros-ativos"></div>
+        <div class="grade" id="grade"></div>
+        <div class="vazio" id="vazio" hidden>
+          <p class="vazio__titulo" id="vazio-titulo">Nada por aqui com esses filtros.</p>
+          <p class="vazio__texto">A Gey coloca ofertas novas todos os dias. Enquanto isso, veja o que já está no ar:</p>
+          <a class="botao" href="?ver=tudo" data-nav>ver todas as ofertas</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <dialog class="detalhe" id="detalhe"></dialog>
+
   <footer class="rodape">
-    <p>Lucas &amp; Jay ✦ Porto Alegre → São Paulo</p>
-    <p class="rodape__contato">parcerias: <a href="#" data-pendente="e-mail de contato">e-mail em breve</a></p>
+    <div class="rodape__grade">
+      <div>
+        <a class="v-marca" href="./" data-nav>Achadinhos <span>da Gey</span></a>
+        <p>Promoções e achadinhos garimpados todos os dias. Você escolhe a loja e compra direto nela.</p>
+      </div>
+      <div>
+        <h3>Categorias</h3>
+        <ul id="rodape-cats"></ul>
+      </div>
+      <div>
+        <h3>Ofertas</h3>
+        <ul>
+          <li><a href="?tipo=dia" data-nav>Promo do dia</a></li>
+          <li><a href="?tipo=semana" data-nav>Promo da semana</a></li>
+          <li><a href="?tipo=achadinho" data-nav>Achadinhos</a></li>
+          <li><a href="?ver=tudo" data-nav>Todas as ofertas</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Onde comprar</h3>
+        <ul class="rodape__lojas">
+          <li><span class="ponto ponto--ml"></span> Mercado Livre</li>
+          <li><span class="ponto ponto--amazon"></span> Amazon</li>
+          <li><span class="ponto ponto--shopee"></span> Shopee</li>
+          <li><span class="ponto ponto--tiktok"></span> TikTok Shop</li>
+        </ul>
+      </div>
+    </div>
+    <p class="rodape__aviso"><strong>Transparência:</strong> este site reúne links de afiliado. Os botões levam para as lojas; você paga o mesmo preço e a Gey recebe uma pequena comissão. Preços e estoque podem mudar a qualquer momento, confira na loja antes de finalizar a compra.</p>
+    <p class="rodape__fim">© <span id="ano"></span> Achadinhos da Gey</p>
   </footer>
 
+  <script type="module" src="vitrine.js"></script>
 </body>
 </html>

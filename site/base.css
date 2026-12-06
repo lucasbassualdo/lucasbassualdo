@@ -1,0 +1,65 @@
+/* Base compartilhada entre vitrine e painel: cores, tipografia e peças comuns */
+:root {
+  --bordo: #7A2E35;
+  --bordo-escuro: #5E2228;
+  --creme: #F6EEDC;
+  --creme-claro: #FBF7EE;
+  --caramelo: #C9A27A;
+  --texto: #2E1A1C;
+  --texto-suave: #6E5A5C;
+  --linha: rgba(46, 26, 28, 0.1);
+  --fundo-foto: #F6F2EC;
+  --natal: #A3262D;
+  --ouro: #B8913A;
+  --verde: #1F7A4D;
+  --raio: 14px;
+  --sombra: 0 6px 20px rgba(46, 26, 28, 0.08);
+  --serif: "Fraunces", Georgia, serif;
+  --sans: "Inter", system-ui, sans-serif;
+  --mao: "Caveat", cursive;
+  --ml: #FFE600;
+  --amazon: #FF9900;
+  --shopee: #EE4D2D;
+  --tiktok: #111111;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); color: var(--texto); background: #fff; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+img { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
+
+.aviso-demo { background: var(--caramelo); color: var(--texto); text-align: center; font-size: 0.85rem; padding: 0.4rem 1rem; }
+.aviso-demo code { background: rgba(255,255,255,.4); padding: 0 .3em; border-radius: 4px; }
+
+.v-marca { font-family: var(--serif); font-weight: 700; font-size: 1.45rem; text-decoration: none; white-space: nowrap; letter-spacing: -.01em; }
+.v-marca span { font-family: var(--mao); font-size: 1.65rem; color: var(--caramelo); font-weight: 700; }
+
+.ponto { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
+.ponto--ml { background: var(--ml); outline: 1px solid #d9c400; }
+.ponto--amazon { background: var(--amazon); }
+.ponto--shopee { background: var(--shopee); }
+.ponto--tiktok { background: var(--tiktok); }
+
+.selo { font-size: .68rem; font-weight: 700; padding: .2rem .5rem; border-radius: 5px; text-transform: uppercase; letter-spacing: .04em; }
+.selo--estatico { display: inline-block; margin-bottom: .6rem; }
+.selo--dia { background: var(--bordo); color: #fff; }
+.selo--semana { background: var(--caramelo); color: var(--texto); }
+.selo--achadinho { background: #fff; color: var(--bordo); border: 1px solid var(--bordo); }
+.selo--natal { background: var(--natal); color: #fff; }
+
+.off { background: var(--verde); color: #fff; font-weight: 700; font-size: .78rem; padding: .18rem .45rem; border-radius: 5px; }
+
+.estrelas { color: #E3A008; letter-spacing: 1px; }
+
+.comprar { display: block; text-align: center; text-decoration: none; font-weight: 600; font-size: .84rem; padding: .62rem .7rem; border-radius: 8px; transition: filter .15s, transform .15s, background .15s; }
+.comprar:hover { filter: brightness(.96); transform: translateY(-1px); }
+.comprar--ml { background: var(--ml); color: #2D3277; }
+.comprar--amazon { background: #fff; color: var(--texto); border: 1.5px solid var(--amazon); }
+.comprar--shopee { background: #fff; color: var(--shopee); border: 1.5px solid var(--shopee); }
+.comprar--tiktok { background: #fff; color: var(--tiktok); border: 1.5px solid var(--tiktok); }
+
+.tag { font-size: .8rem; padding: .2rem .65rem; border-radius: 999px; background: var(--fundo-foto); color: var(--bordo); }
+.tag:hover { background: var(--creme); }
+.tag.ativo { background: var(--bordo); color: #fff; }
