@@ -1,4 +1,4 @@
-# Facebook · Família Bassualdo · Lote 1 de legendas longas
+# Facebook · Família Bassualdo · Lote 1 de legendas longas (12 posts)
 
 Objetivo: tirar as imagens de frase da categoria "conteúdo sem valor agregado" e voltar a monetizar.
 Cada post: frase na imagem + legenda de 400 a 500 palavras. A palavra-chave fica nas 2 primeiras linhas (é o que o Facebook mostra antes do "Ver mais" e o que a busca lê).
@@ -52,7 +52,7 @@ E você, cresceu ouvindo que alguém se sacrificou por você? Como isso te marco
 
 ## Post 2 · "Eles serão crianças só uma vez"
 
-**Imagem:** pai e filhos com capas de herói (ver alerta na seção de imagens)
+**Imagem:** `artes/p02.jpg` (arte nova: pai erguendo o filho, Unsplash, licença livre; substitui a das capas de herói)
 **Frase na imagem:** Eles serão crianças só uma vez, você será pai a vida toda! Não desperdice isso.
 
 **Legenda:**
@@ -190,7 +190,7 @@ Que lição você aprendeu com o seu pai ou a sua mãe só de observar, sem que 
 
 ## Post 6 · NOVO · "O colo tem prazo"
 
-**Imagem sugerida:** foto sua carregando o Theo no colo (de costas ou de lado, luz natural). Se não tiver, pai com criança dormindo no ombro.
+**Imagem:** `artes/p06.jpg` (pai com a filha no colo, Unsplash, licença livre)
 **Frase na imagem:** Um dia você vai colocar seu filho no chão e nunca mais vai pegá-lo no colo. E você não vai saber que foi a última vez.
 
 **Legenda:**
@@ -223,7 +223,7 @@ Qual "última vez" da infância dos seus filhos você gostaria de ter percebido 
 
 ## Post 7 · NOVO · "Seu filho não lembra do celular"
 
-**Imagem sugerida:** foto sua no chão brincando com o Theo, celular fora de quadro. Pode ser preto e branco, como os criativos que já funcionam.
+**Imagem:** `artes/p07.jpg` (pais brincando com a criança, Unsplash, licença livre)
 **Frase na imagem:** Seu filho não vai lembrar do que você viu no celular. Vai lembrar que você não estava olhando pra ele.
 
 **Legenda:**
@@ -263,7 +263,7 @@ Qual regra de uso do celular funciona na sua casa?
 
 ## Post 8 · NOVO · "Pai também é casa"
 
-**Imagem sugerida:** foto da família na casa nova em Barueri (vocês três, de costas ou em silhueta na janela).
+**Imagem:** `artes/p08.jpg` (pai e filha na janela, Unsplash, licença livre)
 **Frase na imagem:** Casa não é o endereço. Casa é onde seus filhos se sentem seguros. E esse lugar é você.
 
 **Legenda:**
@@ -291,6 +291,136 @@ Nós vivemos isso recentemente. Teve noite de insegurança, teve dia em que nada
 Você já passou por uma mudança grande com a família? O que fez vocês se sentirem em casa de novo?
 
 #familia #paternidade #mudanca #recomeco #paiPresente
+
+---
+
+## Post 9 · NOVO · "Como ele se sentia ao seu lado"
+
+**Imagem:** `artes/p09.jpg` (pai e filho abraçados, Unsplash, licença livre)
+**Frase na imagem:** Seu filho não vai lembrar de tudo que você disse. Mas nunca vai esquecer como se sentia ao seu lado.
+
+**Legenda:**
+
+Os filhos esquecem a maior parte das palavras que a gente diz. O que fica é a sensação de estar perto do pai.
+
+Pensa na sua própria infância. Você lembra das frases exatas que seu pai ou sua mãe falavam? Provavelmente algumas, poucas. Mas você lembra muito bem de como era estar perto deles. Se era leve ou tenso. Se você podia chegar contando uma coisa boba ou se precisava medir as palavras. Se a casa ficava mais calma ou mais pesada quando eles chegavam.
+
+Essa memória emocional é a mais forte que existe. Ela não fica guardada em frases, fica guardada no corpo. No jeito como a gente reage a um tom de voz alto, a uma porta batendo, a um abraço inesperado.
+
+E é exatamente essa memória que os nossos filhos estão construindo agora, sobre nós.
+
+Isso muda a pergunta que a gente faz no fim do dia. Em vez de "eu ensinei o que precisava?", talvez a pergunta seja: "como ele se sentiu perto de mim hoje?". Seguro? Ouvido? Importante? Ou com medo de errar, com a sensação de que atrapalha, de que o pai está sempre cansado demais?
+
+Não estou falando de ser um pai que nunca fica bravo. Isso não existe. Filho precisa de limite, de não, de regra. O ponto é o clima em volta desse limite. Dá pra dizer não com firmeza e ainda assim deixar claro que o amor continua no mesmo lugar. Dá pra corrigir sem humilhar. Dá pra ficar sério sem ficar distante.
+
+A criança que se sente segura perto do pai aprende uma coisa preciosa: que ela pode voltar. Que, quando fizer besteira na adolescência, quando o coração quebrar pela primeira vez, quando a vida apertar lá na frente, existe um lugar onde ela vai ser recebida. Essa certeza vale mais que qualquer conselho.
+
+E a melhor parte é que essa sensação se constrói nos detalhes. No sorriso quando ele entra no cômodo. Na mão no ombro enquanto ele faz a lição. No "que bom que você está aqui" dito sem motivo nenhum. Coisas pequenas, repetidas todo dia, que viram a base emocional de uma pessoa inteira.
+
+Daqui a trinta anos, ele talvez não lembre de nenhuma frase sua. Mas vai lembrar se o seu colo era um lugar bom de estar.
+
+Que sensação vem primeiro quando você lembra da sua infância perto do seu pai?
+
+#paternidade #paiPresente #educacaoEmocional #filhos #familia
+
+---
+
+## Post 10 · NOVO · "Amar a mãe deles"
+
+**Imagem:** `artes/p10.jpg` (casal beijando o bebê, Unsplash, licença livre)
+**Frase na imagem:** O maior presente que um pai pode dar aos filhos é amar a mãe deles.
+
+**Legenda:**
+
+Os filhos aprendem o que é amor olhando para o casal dentro de casa. E esse aprendizado começa muito antes de eles entenderem a palavra.
+
+A criança não tem outro modelo. O primeiro relacionamento que ela observa de perto, todo dia, por anos, é o do pai com a mãe. É ali que ela aprende como se fala com quem a gente ama, como se resolve uma discussão, como se pede desculpa, como se cuida do outro quando ele está cansado.
+
+Quando o pai trata a mãe com respeito, o filho aprende que é assim que se trata uma mulher. E a filha aprende o que deve esperar de quem disser que a ama. Quando o pai grita, desdenha, ignora, as crianças aprendem isso também, mesmo que ninguém explique nada.
+
+Esse peso é grande, mas também é uma oportunidade enorme.
+
+Porque amar a mãe dos seus filhos não exige nada extraordinário. Exige gestos pequenos que as crianças veem e guardam. O beijo quando chega em casa. O "obrigado pelo jantar". Assumir a louça sem ninguém pedir. Defender a esposa na frente dos filhos, mesmo quando eles reclamam dela. Elogiar a mãe pra eles: "sua mãe é incrível, sabia?".
+
+E também inclui a forma de discordar. Todo casal discorda, e tudo bem os filhos verem isso. O que importa é que vejam a briga terminar com conversa, com respeito e com reconciliação. Uma criança que vê os pais fazendo as pazes aprende que conflito não é o fim do amor. Aprende a consertar relações em vez de destruir.
+
+Tem mais um efeito que pouca gente comenta: a segurança. Criança que sente que os pais estão bem um com o outro dorme mais tranquila. Ela não precisa ficar vigiando o clima da casa, tentando adivinhar quando vai ter briga. Sobra energia pra ser criança.
+
+A rotina com filho pequeno desgasta qualquer casal. Noite mal dormida, pouco tempo a sós, conta pra pagar, cansaço acumulado. É muito fácil virar só sócio na administração da casa. Por isso o cuidado com o casamento precisa ser intencional, especialmente nessa fase.
+
+Cuidar da mãe dos seus filhos também é cuidar deles. Talvez seja uma das formas mais fortes.
+
+Uma ideia prática pra essa semana: escolha um momento em que as crianças estejam por perto e elogie a mãe delas em voz alta, com detalhe. Não um "ela é ótima" genérico, mas algo específico que ela fez. Repare na cara dos seus filhos quando ouvirem. Eles guardam isso.
+
+O que você aprendeu sobre amor observando o relacionamento dos seus pais?
+
+#casamento #paternidade #familia #amor #filhos
+
+---
+
+## Post 11 · NOVO · "Eu te amo todo dia"
+
+**Imagem:** `artes/p11.jpg` (pai abraçando o filho no colo, Unsplash, licença livre)
+**Frase na imagem:** Diga "eu te amo" pro seu filho todo dia. Um dia ele vai dizer isso pros filhos dele.
+
+**Legenda:**
+
+Dizer "eu te amo" para o filho todo dia parece pequeno, mas é uma das heranças mais poderosas que um pai deixa.
+
+Muitos de nós crescemos em casas onde o amor existia, mas não era dito. Pais que trabalhavam duro, que garantiam comida na mesa, que davam a vida pela família, mas que nunca falaram "eu te amo" em voz alta. Não por falta de amor, mas porque também não ouviram dos pais deles. A frase simplesmente não fazia parte do vocabulário da casa.
+
+E aí a gente cresce sabendo que era amado, mas com uma pequena dúvida guardada em algum canto. Uma vontade de ter ouvido. Tem adulto de quarenta, cinquenta anos que ainda espera escutar isso do pai.
+
+A boa notícia é que essa corrente pode ser quebrada em uma geração. A sua.
+
+Falar "eu te amo" todos os dias para os filhos não estraga, não amolece, não deixa a criança mimada. Pelo contrário. Criança que ouve isso com frequência cresce com uma segurança tranquila sobre o próprio valor. Ela não precisa provar nada pra merecer o amor do pai, porque ele é dito sem condição, de manhã, na saída da escola, antes de dormir, depois da bronca.
+
+Depois da bronca, principalmente. É ali que a frase pesa mais. "Eu fiquei bravo com o que você fez, mas eu te amo do mesmo jeito." Isso ensina que o amor não depende do comportamento. Que dá pra errar e continuar amado.
+
+E vale pra filho homem também, talvez até mais. Muitos meninos crescem ouvindo que homem não fala de sentimento. Um pai que abraça, beija e diz "eu te amo" pro filho está desmontando isso na prática. Está criando um homem que vai conseguir dizer a mesma coisa pra esposa e pros filhos dele.
+
+No começo pode parecer estranho, se você não cresceu com isso. A frase trava na garganta. Tudo bem. Começa baixinho, na hora de dormir, quando a luz já está apagada. Com o tempo vira natural. E um dia você vai ouvir de volta, sem pedir, do nada, no meio de uma tarde qualquer. Não existe som melhor.
+
+O que você diz hoje vira o vocabulário da casa dele amanhã.
+
+E se o seu pai ainda está vivo e essa frase nunca foi dita entre vocês, talvez valha tentar também. Não precisa ser uma conversa longa. Uma mensagem, uma ligação, um abraço mais demorado no próximo encontro. Às vezes, a corrente se quebra nas duas direções ao mesmo tempo.
+
+Você cresceu ouvindo "eu te amo" em casa?
+
+#paternidade #paiPresente #amorDePai #filhos #familia
+
+---
+
+## Post 12 · NOVO · "Alguém pra segurar a mão"
+
+**Imagem:** `artes/p12.jpg` (pai segurando a mão da criança, Unsplash, licença livre)
+**Frase na imagem:** Infância feliz não é a que não teve problemas. É a que teve alguém pra segurar a mão.
+
+**Legenda:**
+
+Uma infância feliz não é uma infância sem problemas. É uma infância em que a criança nunca enfrentou os problemas sozinha.
+
+Muitos pais carregam uma culpa silenciosa. Culpa por não conseguir dar tudo, por ter passado um aperto financeiro com os filhos pequenos, por ter mudado de cidade, por ter brigado na frente deles, por não ter a casa ideal ou a rotina perfeita. A sensação é de que estamos falhando em proteger a infância deles.
+
+Mas pergunta pra qualquer adulto que teve uma infância boa. Raramente a resposta é "porque nada de ruim aconteceu". Quase sempre é "porque meus pais estavam lá". Teve dificuldade, teve doença, teve mudança, teve fase sem dinheiro. Mas tinha alguém segurando a mão.
+
+Criança não precisa de um mundo perfeito. Ela precisa de alguém confiável no meio do mundo imperfeito.
+
+Isso tira um peso enorme. Você não precisa resolver todos os problemas antes de ser um bom pai. Não precisa esperar a vida estabilizar. Precisa estar disponível enquanto a vida acontece. Explicar o que está acontecendo de um jeito que a idade dele entenda. Acolher o medo em vez de mandar parar de chorar. Mostrar que, apesar de tudo, vocês estão juntos.
+
+E tem uma coisa ainda mais bonita: as dificuldades atravessadas juntos viram força. A criança que passou por uma fase difícil segurando a mão do pai aprende que problemas passam. Aprende que dá pra recomeçar. Aprende que família é time. Ela leva isso pra vida adulta, quando os problemas forem dela.
+
+Proteger o filho de toda dor é impossível. E nem seria bom, porque é enfrentando pequenas dificuldades com apoio que ele vai ganhando estrutura. O nosso papel não é tirar todas as pedras do caminho. É caminhar do lado enquanto ele aprende a passar por elas.
+
+Então, se você está numa fase difícil agora, respira. Seus filhos não precisam que você seja um super-herói que resolve tudo. Precisam que você esteja ali, presente, de mão estendida. Essa presença é o que eles vão chamar, no futuro, de infância feliz.
+
+Uma mão segurada no momento certo vale mais que qualquer coisa que o dinheiro compra.
+
+Vale lembrar também de cuidar de você nessa fase. Pai esgotado tem pouca mão pra estender. Pedir ajuda, dividir o peso com a esposa, conversar com um amigo, descansar quando der. Cuidar de si mesmo não é egoísmo, é garantir que você vai continuar de pé pra segurar a mão deles por muitos anos.
+
+Quem segurou a sua mão nas fases difíceis da sua infância?
+
+#paternidade #infancia #paiPresente #familia #resiliencia
 
 ---
 
