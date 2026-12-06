@@ -144,7 +144,27 @@ def main():
                "-filter_complex", fc, "-map", "0:v", "-map", "[a]"]
     else:
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(joined), "-af", voice, "-map", "0:v", "-map", "0:a"]
-    cmd += ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(out)]
+    g = edl.get("global_overlay")
+    if g:  # um PNG por cima do vídeo inteiro (ex.: frase central do TikTok), com fade de entrada
+        n_in = cmd.count("-i")
+        t0 = g.get("fade_in_at", 0.3)
+        vf = (f"[{n_in}:v]format=rgba,fade=in:st={t0}:d=0.3:alpha=1[g];"
+              f"[0:v][g]overlay=0:0:shortest=1,format=yuv420p[v]")
+        cmd[cmd.index("-map") + 1] = "[v]"
+        if "-filter_complex" in cmd:
+            cmd[cmd.index("-filter_complex") + 1] += ";" + vf
+        else:
+            k = cmd.index("-af")
+            a_f = cmd[k + 1]
+            del cmd[k:k + 2]
+            cmd[cmd.index("-map", cmd.index("-map") + 1) + 1] = "[a]"
+            cmd += ["-filter_complex", f"[0:a]{a_f}[a];" + vf]
+        mi = cmd.index("-filter_complex")
+        cmd[mi:mi] = ["-loop", "1", "-i", str(proj / g["png"])]
+        cmd += ["-c:v", "libx264", "-crf", str(crf), "-preset", preset, "-pix_fmt", "yuv420p"]
+    else:
+        cmd += ["-c:v", "copy"]
+    cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(out)]
     subprocess.run(cmd, check=True)
     print("render:", out)
 

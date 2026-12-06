@@ -94,6 +94,13 @@ const T = {
       ${d.route ? `<div style="font:800 ${H * 0.06}px Fraunces;color:${C.cream};margin-top:${H * 0.035}px;text-shadow:0 3px 14px rgba(0,0,0,.8)">${esc(d.route)}</div>` : ''}
     </div>`,
 
+  // Frase única centralizada (TikTok): dentro da zona segura, longe dos ícones da direita e da legenda de baixo
+  center_phrase: (d, W, H) => `
+    <div style="position:absolute;left:${W * 0.1}px;right:${W * 0.1}px;top:${H * (d.top ?? 0.4)}px;transform:translateY(-50%);text-align:center">
+      <div style="font:900 ${W * (d.size ?? 0.085)}px Montserrat;color:#fff;line-height:1.1;
+        text-shadow:0 4px 22px rgba(0,0,0,.75),0 0 4px rgba(0,0,0,.6)">${d.text}</div>
+    </div>`,
+
   // Capa vertical (Shorts/Reels): texto no topo, rota embaixo, rostos no meio (zona segura do app)
   thumbnail_vertical: (d, W, H) => `
     <div style="position:absolute;inset:0;background:url('file://${d.photo}') center/cover"></div>
