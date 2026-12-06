@@ -101,6 +101,13 @@ const T = {
         text-shadow:0 4px 22px rgba(0,0,0,.75),0 0 4px rgba(0,0,0,.6)">${d.text}</div>
     </div>`,
 
+  // Texto de Reel no estilo dos que performaram: branco, 2–3 linhas curtas, centralizado, sombra suave
+  reel_text: (d, W, H) => `
+    <div style="position:absolute;left:${W * 0.05}px;right:${W * 0.05}px;top:${H * (d.top ?? 0.66)}px;transform:translateY(-50%);text-align:center">
+      <div style="font:700 ${W * 0.044}px Inter, sans-serif;white-space:nowrap;color:#fff;line-height:1.25;
+        text-shadow:0 2px 10px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.8)">${d.text}</div>
+    </div>`,
+
   // Capa vertical (Shorts/Reels): texto no topo, rota embaixo, rostos no meio (zona segura do app)
   thumbnail_vertical: (d, W, H) => `
     <div style="position:absolute;inset:0;background:url('file://${d.photo}') center/cover"></div>

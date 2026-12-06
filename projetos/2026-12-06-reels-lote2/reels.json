@@ -1,0 +1,93 @@
+[
+  {
+    "id": "r1_corredor",
+    "src": "IMG_9706.mov",
+    "tin": 2.5,
+    "tout": 9.7,
+    "text": "Teve oração que hoje<br>corre pelo corredor de casa.",
+    "slot": "2026-12-08T09:00:00",
+    "audio": "729748085198808",
+    "title": "Teve oração que hoje corre pelo corredor de casa 🙏 #fé #oração #família",
+    "caption": "Ninguém vê os pedidos que a gente fez de joelhos. Hoje eles correm pelo corredor de casa.\n\nSe você ainda espera o seu, comenta \"eu creio\" e a gente ora com você.\n\n#oração #fé #maternidade #famíliacristã"
+  },
+  {
+    "id": "r2_elevador",
+    "src": "IMG_0244.mov",
+    "tin": 1.5,
+    "tout": 8.5,
+    "cx": 0.47,
+    "mute": true,
+    "text": "Cidade nova, elevador novo<br>e a mesma bagunça de sempre.",
+    "slot": "2026-12-08T20:30:00",
+    "audio": "25690914663934417",
+    "title": "Cidade nova, a mesma bagunça de sempre 😂 #recomeço #família #mudança",
+    "caption": "Ninguém muda de cidade sozinho. A gente trouxe tudo: a fé, a bagunça e essa turma.\n\nComenta \"recomeço\" se a sua família também está começando de novo.\n\n#recomeço #mudança #família #famíliacristã"
+  },
+  {
+    "id": "r3_chocolate",
+    "src": "IMG_0227.mov",
+    "tin": 0.0,
+    "tout": 4.6,
+    "text": "Regra número 1 do casamento:<br>o chocolate dela é sagrado.",
+    "slot": "2026-12-09T17:00:00",
+    "audio": "208984828106588",
+    "title": "Regra número 1 do casamento 🍫😂 #casamento #casal #humor",
+    "caption": "Ninguém te conta as regras não escritas do casamento. A primeira aqui em casa: o chocolate dela é sagrado.\n\nMarca quem nunca divide a sobremesa com você.\n\n#casamento #casal #humorcristão #amor"
+  },
+  {
+    "id": "r4_pulapula",
+    "src": "IMG_9346.mov",
+    "tin": 0.5,
+    "tout": 8.5,
+    "text": "Cansada da semana,<br>mas nunca cansada de viver.",
+    "slot": "2026-12-10T09:00:00",
+    "audio": "523555746053862",
+    "title": "Cansada da semana, mas nunca cansada de viver 💛 #mãe #alegria #maternidade",
+    "caption": "Ninguém imagina o quanto uma mãe carrega. Por isso, quando ela ri desse jeito, a gente para tudo pra ver.\n\nManda pra uma mãe que merece um dia leve.\n\n#mãe #maternidade #alegria #famíliacristã"
+  },
+  {
+    "id": "r5_mesa",
+    "src": "IMG_9776.mov",
+    "tin": 4.0,
+    "tout": 11.0,
+    "text": "Mesa melada de massinha<br>e o coração no lugar certo.",
+    "slot": "2026-12-10T11:30:00",
+    "audio": "40266856722962071",
+    "title": "Mesa melada e o coração no lugar certo ❤️ #maternidade #filhos #família",
+    "caption": "Ninguém posta a mesa melada de massinha. Mas é ali que a infância acontece.\n\nComenta \"mesa cheia\" se aí também é assim.\n\n#maternidade #filhos #família #famíliacristã"
+  },
+  {
+    "id": "r6_danca",
+    "src": "IMG_8008.mov",
+    "tin": 4.0,
+    "tout": 12.2,
+    "text": "Caixa ainda fechada, conta pra pagar<br>e a gente dançando na sala.",
+    "slot": "2026-12-10T20:30:00",
+    "audio": "1674174456612187",
+    "title": "Apê novo, caixa fechada e a gente dançando na sala 💃 #casal #recomeço #casamento",
+    "caption": "Ninguém conta que o primeiro móvel de um lar é a alegria. Caixa ainda fechada, conta pra pagar, e a gente dançando na sala.\n\nComenta \"nosso lar\" se você também está recomeçando.\n\n#recomeço #casamento #casal #famíliacristã"
+  },
+  {
+    "id": "r7_escorregador",
+    "src": "IMG_0232.mov",
+    "tin": 6.5,
+    "tout": 13.5,
+    "cx": 0.5,
+    "text": "Ele não vai lembrar do presente.<br>Vai lembrar de quem desceu junto.",
+    "slot": "2026-12-12T11:30:00",
+    "audio": "1802713910310069",
+    "title": "Ele vai lembrar de quem desceu junto 🎄 #pai #natal #paternidade",
+    "caption": "Ninguém lembra do brinquedo que ganhou no Natal. Lembra de quem estava junto na descida.\n\nManda pra um pai que precisa ver isso.\n\n#paternidade #pai #natal #família"
+  },
+  {
+    "id": "r8_pelucia",
+    "src": "IMG_0240.mov",
+    "tin": 14.5,
+    "tout": 21.9,
+    "text": "O prêmio nunca foi a pelúcia.<br>Foi essa risada.",
+    "slot": "2026-12-12T20:30:00",
+    "audio": "1665337807253508",
+    "title": "O prêmio nunca foi a pelúcia 🧸 #pai #filhos #paternidade",
+    "caption": "Ninguém ganha de primeira na máquina de pelúcia. Mas a gente volta toda vez, porque o prêmio de verdade é essa risada.\n\nComenta quantas fichas você já perdeu nessa máquina 😂\n\n#paternidade #pai #filhos #família"
+  }
+]
