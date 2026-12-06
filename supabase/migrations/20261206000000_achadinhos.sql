@@ -70,3 +70,10 @@ create policy "admin escreve" on public.produtos
   for all to authenticated
   using (public.eh_admin())
   with check (public.eh_admin());
+
+-- Projetos novos do Supabase não liberam tabelas novas para a API automaticamente.
+-- As permissões abaixo só abrem a porta: quem decide o que cada um vê e altera são as políticas (RLS) acima.
+grant select on public.produtos to anon, authenticated;
+grant insert, update, delete on public.produtos to authenticated;
+grant select, insert, update, delete on public.produtos to service_role;
+grant execute on function public.eh_admin() to authenticated, service_role;
