@@ -4,12 +4,12 @@ import {
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
   listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste,
-} from "./dados.js?v=8854ce9ff4";
+} from "../../dados.js?v=17d9992b7f";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=8854ce9ff4";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=8854ce9ff4";
+} from "../../comum.js?v=17d9992b7f";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "../../gestor.js?v=17d9992b7f";
 
 const $ = (s) => document.querySelector(s);
 // De qual loja é o link (Mercado Livre, Amazon, Shopee ou TikTok Shop)?
@@ -52,6 +52,9 @@ function toast(msg) {
 }
 
 // ---------- telas ----------
+// Imagens do site guardadas como "img/..." são relativas à raiz (vitrine); o painel fica em /acesso/painel/.
+const daRaiz = (u) => (u && !/^([a-z]+:|\/)/i.test(u) ? `../../${u}` : u);
+
 // Aberto pelo botão "Mandar pra Genally" numa janelinha: só salva na fila e fecha.
 const modoRapido = new URLSearchParams(location.search).has("rapido") && /^#coletar=/.test(location.hash);
 function rapido(icone, titulo, texto = "") {
@@ -361,8 +364,9 @@ let codigoBookmarklet = "";
 async function montarBookmarklet() {
   if (codigoBookmarklet) return;
   try {
-    const fonte = await (await fetch(new URL("coletor.js", location.href), { cache: "no-cache" })).text();
-    const painel = location.origin + location.pathname;
+    // endereço da pasta do painel (https://genally.com.br/acesso/painel/), aberto com ou sem "/" ou "index.html"
+    const painel = new URL("./", location.origin + location.pathname.replace(/\/painel$/, "/painel/")).href;
+    const fonte = await (await fetch(new URL("coletor.js", painel), { cache: "no-cache" })).text();
     const limpo = fonte
       .replace(/^\s*\/\/.*$/gm, "")   // comentários de linha inteira
       .split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
@@ -820,7 +824,7 @@ function renderCategorias() {
   $("#lista-cats").innerHTML = categorias.map((c, i) => `
     <li class="p-cat ${c.ativa === false ? "p-cat--oculta" : ""}" data-id="${esc(c.id)}">
       <button type="button" class="p-cat__img" data-cat-acao="imagem" title="trocar imagem">
-        ${c.imagem ? `<img src="${esc(c.imagem)}" alt="">` : `<span>${esc(c.nome.slice(0, 1))}</span>`}
+        ${c.imagem ? `<img src="${esc(daRaiz(c.imagem))}" alt="">` : `<span>${esc(c.nome.slice(0, 1))}</span>`}
       </button>
       <input class="p-cat__nome" value="${esc(c.nome)}" aria-label="nome da categoria" data-nome-original="${esc(c.nome)}">
       <button type="button" class="p-cat__n" data-cat-acao="produtos" aria-expanded="${catAberta === c.nome}">
@@ -1504,7 +1508,7 @@ async function acao(a) {
     try {
       await salvarProduto({ ...p, disponivel: p.disponivel ?? true, expira_em: expiracaoPara(p.tipo) });
       pararDigitando(t);
-      msg("bot", `Publicado na vitrine ✦ <a href="./" target="_blank">ver a vitrine ↗</a><br><br>Manda o próximo link quando quiser.`);
+      msg("bot", `Publicado na vitrine ✦ <a href="../../" target="_blank">ver a vitrine ↗</a><br><br>Manda o próximo link quando quiser.`);
       chat.rascunho = null;
       chat.link = null;
       chat.loja = null;

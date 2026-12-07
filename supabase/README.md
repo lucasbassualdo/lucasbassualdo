@@ -17,7 +17,7 @@ Custo estimado: alguns centavos por anúncio.
 
 ## 2b. App do Mercado Livre (hoje indisponível)
 Por enquanto o Mercado Livre não deixa criar o app, e a API dele não responde mais sem app (itens, produtos e busca dão 401/403; só categorias funciona). Por isso a função `assistente` pede ao próprio Claude que abra o link com as ferramentas web dele (`web_fetch`/`web_search`, que rodam na Anthropic) e leia título, preço, avaliações e fotos da página. Se o Mercado Livre bloquear essa leitura, o chat pede o print do anúncio (ou foto + nome + preço). A atualização automática de preços só age em produtos com `ml_item_id`; sem ele, ignora o produto sem erro e sem tirá-lo da vitrine.
-Se um dia o app existir, salve os secrets abaixo e mude `LEITURA_AUTOMATICA_ML` para `true` em `site/comum.js`.
+Se um dia o app existir, salve os secrets abaixo e mude `LEITURA_AUTOMATICA_ML` para `true` em `comum.js` (raiz).
 A API do Mercado Livre exige um app (developers.mercadolivre.com.br > Criar aplicação).
 Guarde o Client ID e o Client Secret nos secrets das funções (Edge Functions > Secrets):
 - `ML_CLIENT_ID`
@@ -44,7 +44,7 @@ $$);
 ```
 
 ## 5. Site
-Preencha `site/config.js` com a Project URL e a anon public key.
+Preencha `config.js` (raiz) com a Project URL e a anon public key.
 
 Sem editor/CLI: os arquivos de `colar-no-painel/` são as funções em arquivo único, para colar no editor do painel do Supabase.
 

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Painel · Genally</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../base.css?v=17d9992b7f">
+  <link rel="stylesheet" href="admin.css?v=17d9992b7f">
+</head>
+<body class="painel">
+  <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: nada vai para o ar de verdade. <button id="resetar-demo">recomeçar exemplos</button></div>
+
+  <header class="p-topo">
+    <a class="v-marca" href="../../">Genally <span>painel</span></a>
+    <div class="p-topo__acoes">
+      <a href="../../" target="_blank">ver vitrine ↗</a>
+      <button id="sair" hidden>sair</button>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="p-cartao p-login" id="tela-login" hidden>
+    <h1>Oi, Gey ✦</h1>
+    <p>Entre para cadastrar as promoções.</p>
+    <form id="form-login">
+      <label>e-mail <input type="email" name="email" required autocomplete="username"></label>
+      <label>senha <input type="password" name="senha" required autocomplete="current-password"></label>
+      <button class="p-botao" type="submit">entrar</button>
+      <p class="p-erro" id="erro-login" role="alert"></p>
+    </form>
+  </section>
+
+  <main id="tela-painel" hidden>
+    <!-- FILA: produtos enviados pelo botão "Mandar pra Genally" -->
+    <section class="p-cartao p-fila" id="fila">
+      <div class="p-fila__cabeca">
+        <h2>Esperando aprovação <span id="fila-n"></span></h2>
+        <span class="p-fila__botoes">
+          <button type="button" class="p-fila__instalar-btn" id="abrir-afiliado">seus códigos de afiliado</button>
+          <button type="button" class="p-fila__instalar-btn" id="abrir-instalar">botão “Mandar pra Genally”</button>
+        </span>
+      </div>
+      <p class="p-aviso" id="aviso-fila-local" hidden>A fila está guardada só neste navegador. Para ver a fila em qualquer aparelho, rode uma vez no Supabase o arquivo <code>supabase/SETUP-COMPLETO.sql</code> (SQL Editor &gt; New query &gt; colar &gt; Run).</p>
+      <form class="p-instalar" id="form-afiliado" hidden>
+        <p><strong>Link de afiliado automático.</strong> Com os seus códigos, o painel transforma o link normal da loja no seu link de afiliado sozinho (no botão “Mandar pra Genally” e no chat). Faça isso uma vez só.</p>
+        <label class="p-campo">Amazon: seu ID de rastreamento <small>(Associados &gt; “ID de rastreamento”, ex.: genally-20)</small>
+          <input id="af-amazon" placeholder="ex.: genally-20" autocomplete="off"></label>
+        <label class="p-campo">Mercado Livre: cole um link seu de afiliado <small>(gere qualquer link no portal de afiliados, abra no navegador e copie o endereço inteiro que aparecer, com “matt_word”)</small>
+          <input id="af-ml" placeholder="https://www.mercadolivre.com.br/...?matt_word=...&matt_tool=..." autocomplete="off"></label>
+        <p class="p-dica" id="af-ml-lido"></p>
+        <p class="p-dica">Shopee e TikTok Shop ainda não dá pra gerar sozinho: cole o link de afiliado na fila antes de aprovar.</p>
+        <p><button class="p-botao p-botao--mini" type="submit">salvar códigos</button></p>
+      </form>
+      <div class="p-instalar" id="instalar" hidden>
+        <p><strong>Como funciona:</strong> abra o produto no site da loja (Mercado Livre, Amazon, Shopee ou TikTok Shop), toque no favorito <strong>✦ Mandar pra Genally</strong> e ele vem pra cá, com nome, preço, avaliações e fotos. Mande quantos quiser; depois é só aprovar um por um.</p>
+        <div class="p-passos" id="passos-iphone">
+          <p><strong>No iPhone (Safari):</strong></p>
+          <ol>
+            <li>Toque em <button type="button" class="p-botao p-botao--mini" data-copiar-bookmarklet>copiar código</button></li>
+            <li>Ainda nesta página, toque em <strong>Compartilhar</strong> (o quadrado com a setinha ⬆︎) e em <strong>Adicionar Favorito</strong>. Troque o nome para <em>Mandar pra Genally</em> e toque em <strong>Salvar</strong>.</li>
+            <li>Toque no ícone de <strong>livro</strong> (Favoritos), depois em <strong>Editar</strong>, e toque no favorito <em>Mandar pra Genally</em>.</li>
+            <li>No campo do endereço, <strong>apague tudo</strong>, toque e segure, escolha <strong>Colar</strong> e toque em <strong>OK</strong> e depois em <strong>OK</strong> de novo.</li>
+          </ol>
+          <p><strong>Pra usar:</strong> abra o produto <strong>no Safari</strong> (se abrir o app da loja, volte, segure o link e escolha “Abrir no Safari”), toque no ícone de livro e em <em>Mandar pra Genally</em>.</p>
+        </div>
+        <div class="p-passos" id="passos-android">
+          <p><strong>No Android (Chrome):</strong></p>
+          <ol>
+            <li>Toque em <button type="button" class="p-botao p-botao--mini" data-copiar-bookmarklet>copiar código</button></li>
+            <li>Toque em ⋮ e na estrela ☆ para salvar esta página nos favoritos. Toque em <strong>Editar</strong>.</li>
+            <li>Nome: <em>Mandar pra Genally</em>. No endereço (URL), apague tudo e cole o código. Salve.</li>
+          </ol>
+          <p><strong>Pra usar:</strong> na página do produto, digite <em>Mandar</em> na barra de endereço e toque no favorito <em>Mandar pra Genally</em>.</p>
+        </div>
+        <div class="p-passos" id="passos-pc">
+          <p><strong>No computador:</strong> mostre a barra de favoritos (Ctrl+Shift+B; no Mac, Cmd+Shift+B) e <strong>arraste este botão</strong> para ela:</p>
+          <p><a class="p-bookmarklet" id="bookmarklet" href="#" title="arraste para a barra de favoritos">✦ Mandar pra Genally</a></p>
+        </div>
+        <textarea class="p-codigo" id="codigo-bookmarklet" readonly rows="3" hidden aria-label="código do botão"></textarea>
+        <p class="p-dica">O botão lê só a página que você abriu, no seu navegador. O link que ele traz é o link normal da loja: troque pelo seu <strong>link de afiliado</strong> antes de publicar.</p>
+      </div>
+      <ul class="p-fila__lista" id="fila-lista"></ul>
+    </section>
+
+    <!-- ASSISTENTE (chat) -->
+    <section class="p-cartao p-chat" id="passo-link">
+      <div class="chat__topo">
+        <span class="chat__avatar" aria-hidden="true">✦</span>
+        <div>
+          <p class="chat__nome">Assistente de anúncios</p>
+          <p class="chat__status" id="chat-status">pronto</p>
+        </div>
+        <button type="button" class="chat__novo" id="chat-novo">novo anúncio</button>
+      </div>
+      <div class="chat__mensagens" id="chat-mensagens" aria-live="polite"></div>
+      <div class="chat__anexos" id="chat-anexos"></div>
+      <form class="chat__entrada" id="chat-form">
+        <button type="button" class="chat__clipe" id="chat-clipe" aria-label="Anexar foto ou print">📎</button>
+        <input type="file" id="chat-arquivo" accept="image/*" multiple hidden>
+        <textarea id="chat-texto" rows="1" placeholder="Cole o link do produto, anexe um print…" aria-label="Mensagem"></textarea>
+        <button type="button" class="chat__mic" id="chat-mic" aria-label="Falar em vez de digitar" hidden>🎤</button>
+        <button type="submit" class="chat__enviar" aria-label="Enviar">➤</button>
+      </form>
+      <p class="chat__ouvindo" id="chat-ouvindo" hidden>🔴 ouvindo… fale o nome do produto, o preço e o que mais souber. Toque no 🎤 de novo para parar.</p>
+      <p class="p-erro" id="erro-link" role="alert"></p>
+    </section>
+
+    <!-- PASSO 2: conferir e publicar -->
+    <section class="p-cartao" id="passo-oferta" hidden>
+      <p class="p-passo" id="titulo-passo">confira e publique</p>
+      <p class="p-aviso" id="aviso-origem" hidden></p>
+
+      <div class="p-grupo p-fotos">
+        <p class="p-rotulo">fotos <small>(a primeira é a capa)</small></p>
+        <div class="p-fotos__grade" id="fotos"></div>
+        <input type="file" id="input-fotos" accept="image/*" multiple hidden>
+        <p class="p-dica">Anexe fotos ou um print do anúncio, arraste pra cá ou cole com Ctrl+V.</p>
+        <p class="p-enviando" id="enviando" hidden>enviando foto…</p>
+      </div>
+
+      <label class="p-campo">título <textarea id="campo-titulo" rows="2" placeholder="ex.: Air fryer 4L digital Mondial"></textarea></label>
+
+      <div class="p-linha2">
+        <label class="p-campo">preço agora <input id="campo-preco" inputmode="decimal" placeholder="99,90"></label>
+        <label class="p-campo">preço antes <small>(opcional)</small> <input id="campo-preco-original" inputmode="decimal" placeholder="149,90"></label>
+      </div>
+
+      <label class="p-campo">descrição <small>(opcional)</small> <textarea id="campo-descricao" rows="4" placeholder="o que é, pra quem é, por que vale a pena"></textarea></label>
+
+      <div class="p-campo">
+        <p class="p-rotulo">categoria <small>(toque para escolher)</small></p>
+        <div class="p-escolha-cat" id="campo-categoria" role="radiogroup" aria-label="categoria"></div>
+        <form class="p-nova-cat p-nova-cat--form" id="form-cat-rapida" hidden>
+          <input id="cat-rapida" placeholder="nome da nova categoria" aria-label="nome da nova categoria">
+          <button class="p-botao" type="submit">criar</button>
+        </form>
+      </div>
+      <label class="p-check" id="linha-campanha"><input type="checkbox" id="campo-campanha"> <span>Entra no especial <strong>Natal &amp; Ano Novo</strong> da vitrine</span></label>
+
+      <details class="p-grupo p-mais" id="mais-detalhes">
+        <summary>tags e avaliações</summary>
+        <label>tags, separadas por vírgula <input id="campo-tags" placeholder="ex.: cozinha, presente, air fryer"></label>
+        <div class="p-linha2">
+          <label>nota na loja <small>(0 a 5)</small> <input id="campo-nota" inputmode="decimal" placeholder="4,8"></label>
+          <label>nº de avaliações <input id="campo-avaliacoes" inputmode="numeric" placeholder="1200"></label>
+        </div>
+      </details>
+
+      <fieldset class="p-grupo">
+        <legend>Que tipo de oferta é?</legend>
+        <div class="p-pilulas" id="tipos">
+          <label><input type="radio" name="tipo" value="dia"> <span>✦ promo do dia<small>sai da vitrine hoje às 23h59</small></span></label>
+          <label><input type="radio" name="tipo" value="semana"> <span>promo da semana<small>fica 7 dias</small></span></label>
+          <label><input type="radio" name="tipo" value="achadinho" checked> <span>achadinho<small>fica até você tirar</small></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="p-grupo">
+        <legend>Botões de compra <small>(cole o link de cada loja onde o produto está; só aparece o botão preenchido)</small></legend>
+        <div class="p-outros" id="outros">
+          <label><span class="ponto ponto--ml"></span> Mercado Livre <input type="url" id="link-ml" placeholder="cole o link do Mercado Livre"></label>
+          <label><span class="ponto ponto--amazon"></span> Amazon <input type="url" id="link-amazon" placeholder="cole o link da Amazon"></label>
+          <label><span class="ponto ponto--shopee"></span> Shopee <input type="url" id="link-shopee" placeholder="cole o link da Shopee"></label>
+          <label><span class="ponto ponto--tiktok"></span> TikTok Shop <input type="url" id="link-tiktok" placeholder="cole o link do TikTok Shop"></label>
+          <p class="p-dica">Colou no campo errado? Eu reconheço a loja e passo o link para o campo certo.</p>
+        </div>
+      </fieldset>
+
+
+      <div class="p-acoes">
+        <button type="button" class="p-botao p-botao--linha" id="cancelar">cancelar</button>
+        <button type="button" class="p-botao" id="publicar">publicar na vitrine</button>
+      </div>
+      <p class="p-erro" id="erro-publicar" role="alert"></p>
+    </section>
+
+    <!-- CATEGORIAS -->
+    <section class="p-cartao" id="categorias">
+      <details>
+        <summary class="p-cats__titulo"><h2>Categorias do menu</h2><span>colocar produtos, adicionar, renomear, reordenar e esconder</span></summary>
+        <p class="p-aviso" id="aviso-cats" hidden>Estas são as categorias de fábrica. Para editar, rode uma vez o arquivo <code>supabase/SETUP-COMPLETO.sql</code> no Supabase (SQL Editor &gt; New query &gt; colar &gt; Run).</p>
+        <p class="p-aviso" id="aviso-sem-cat" hidden></p>
+        <p class="p-dica"><strong>Para colocar produtos numa categoria</strong>, toque em “escolher produtos” e marque. No dia a dia, a categoria também é escolhida ao criar o anúncio (chat ou formulário) e pode ser trocada na lista “Na vitrine”.<br>Toque no nome para renomear (as ofertas vão junto) e na imagem para trocar. “Ocultar” tira do menu sem apagar.</p>
+        <ul class="p-cats" id="lista-cats"></ul>
+        <input type="file" id="input-img-cat" accept="image/*" hidden>
+        <form class="p-nova-cat" id="form-nova-cat">
+          <input id="nova-cat" placeholder="nova categoria (ex.: Pets)" aria-label="nova categoria">
+          <button class="p-botao" type="submit">adicionar</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- LISTA -->
+    <section class="p-cartao">
+      <div class="p-lista__cabeca">
+        <h2>Na vitrine</h2>
+        <input id="filtro-lista" type="search" placeholder="procurar…">
+      </div>
+      <ul class="p-lista" id="lista"></ul>
+    </section>
+  </main>
+
+  <!-- envio rápido pelo botão "Mandar pra Genally": salva e fecha sozinho -->
+  <div class="p-rapido" id="rapido" hidden>
+    <div class="p-rapido__caixa">
+      <span class="p-rapido__icone" id="rapido-icone">✦</span>
+      <p class="p-rapido__titulo" id="rapido-titulo">Mandando pra fila…</p>
+      <p class="p-rapido__texto" id="rapido-texto"></p>
+      <button type="button" class="p-botao p-botao--mini" id="rapido-painel" hidden>abrir o painel</button>
+    </div>
+  </div>
+  <div class="p-toast" id="toast" role="status" hidden></div>
+
+  <script type="module" src="admin.js?v=17d9992b7f"></script>
+</body>
+</html>

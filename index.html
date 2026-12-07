@@ -2,9 +2,181 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Achadinhos da Gey</title>
-  <meta http-equiv="refresh" content="0; url=site/">
-  <link rel="canonical" href="site/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Genally · Curadoria de boas escolhas</title>
+  <meta name="description" content="Curadoria de boas escolhas: promoções do dia, da semana e achadinhos selecionados para você. Você escolhe onde comprar: Mercado Livre, Amazon, Shopee ou TikTok Shop, pelo mesmo preço.">
+  <meta property="og:title" content="Genally · Curadoria de boas escolhas">
+  <meta property="og:description" content="Boas escolhas, sempre. Promoções selecionadas todos os dias; você escolhe a loja e paga o mesmo preço.">
+  <meta property="og:image" content="img/hero-natal.webp">
+  <meta name="theme-color" content="#6B2232">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="base.css?v=17d9992b7f">
+  <link rel="stylesheet" href="vitrine.css?v=17d9992b7f">
 </head>
-<body><script>location.replace("site/" + location.search)</script><p><a href="site/">Abrir o site</a></p></body>
+<body>
+  <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: produtos de exemplo. Conecte o Supabase em <code>config.js</code>.</div>
+
+  <div class="barra-aviso" aria-label="Avisos">
+    <p class="barra-aviso__msg" id="barra-aviso">Boas escolhas, sempre · ofertas novas todos os dias</p>
+  </div>
+
+  <header class="topo">
+    <div class="topo__linha">
+      <a class="v-marca marca" href="./" data-nav aria-label="Genally, página inicial">Genally<small>boas escolhas, sempre.</small></a>
+      <form class="busca" id="form-busca" role="search">
+        <input id="busca" type="search" placeholder="O que você está procurando hoje?" autocomplete="off" aria-label="Buscar ofertas">
+        <button type="submit" aria-label="Buscar">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </form>
+      <nav class="topo__atalhos" aria-label="Atalhos">
+        <a href="?tipo=dia" data-nav class="atalho">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>Promo do dia</span>
+        </a>
+        <a href="?ver=tudo" data-nav class="atalho">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16l-1.5 12.5a1 1 0 0 1-1 .5h-11a1 1 0 0 1-1-.5zM9 7a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Todas as ofertas</span>
+        </a>
+      </nav>
+    </div>
+    <nav class="menu-cats" id="menu-cats" aria-label="Categorias"></nav>
+  </header>
+
+  <!-- HOME -->
+  <main id="home">
+    <section class="hero" id="hero" aria-roledescription="carrossel" aria-label="Destaques">
+      <div class="hero__slides" id="hero-slides"></div>
+      <button class="hero__seta hero__seta--ant" id="hero-ant" aria-label="Destaque anterior">‹</button>
+      <button class="hero__seta hero__seta--prox" id="hero-prox" aria-label="Próximo destaque">›</button>
+      <div class="hero__pontos" id="hero-pontos"></div>
+    </section>
+
+    <section class="confianca" aria-label="Por que comprar por aqui">
+      <div><strong>Curadoria de verdade</strong><span>só o que vale a pena</span></div>
+      <div><strong>Você escolhe a loja</strong><span>Mercado Livre, Amazon, Shopee ou TikTok</span></div>
+      <div><strong>Mesmo preço</strong><span>sem taxa nenhuma pra você</span></div>
+      <div><strong>Compra segura</strong><span>direto na loja oficial</span></div>
+    </section>
+
+    <section class="secao">
+      <div class="secao__cabeca">
+        <h2>Compre por categoria</h2>
+      </div>
+      <div class="circulos" id="circulos"></div>
+    </section>
+
+    <section class="especial" id="especial" hidden></section>
+
+    <div id="linhas"></div>
+
+    <section class="como">
+      <h2>Como funciona</h2>
+      <ol>
+        <li><span>1</span><strong>A gente seleciona</strong><p>Todo dia buscamos as melhores promoções e achadinhos, e só entra o que vale a pena.</p></li>
+        <li><span>2</span><strong>Você escolhe a loja</strong><p>O mesmo produto pode estar no Mercado Livre, na Amazon, na Shopee ou no TikTok Shop.</p></li>
+        <li><span>3</span><strong>Compra direto na loja</strong><p>O botão leva para a loja oficial. Você paga o mesmo preço, com a garantia da loja.</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <!-- LISTAGEM (busca, categoria, tipo, especial) -->
+  <main id="listagem" hidden>
+    <div class="listagem__cabeca">
+      <nav class="trilha" id="trilha" aria-label="Você está em"></nav>
+      <h1 id="titulo-listagem">Ofertas</h1>
+      <p class="listagem__sub" id="sub-listagem"></p>
+    </div>
+
+    <div class="v-corpo">
+      <aside class="filtros" id="filtros" aria-label="Filtros">
+        <div class="filtros__cabeca">
+          <h2>Filtrar</h2>
+          <button class="filtros__fechar" id="fechar-filtros" aria-label="Fechar filtros">×</button>
+        </div>
+        <section class="filtro">
+          <h3>Tipo de oferta</h3>
+          <ul id="filtro-tipos" class="filtro-lista"></ul>
+        </section>
+        <section class="filtro">
+          <h3>Onde comprar</h3>
+          <div id="filtro-lojas"></div>
+        </section>
+        <section class="filtro">
+          <h3>Categorias</h3>
+          <ul id="filtro-cats" class="filtro-lista"></ul>
+        </section>
+        <section class="filtro" id="bloco-tags">
+          <h3>Tags</h3>
+          <div id="filtro-tags" class="tags"></div>
+        </section>
+        <button class="limpar" id="limpar">limpar filtros</button>
+        <button class="ver-ofertas" id="ver-ofertas">ver ofertas</button>
+      </aside>
+
+      <div class="resultado">
+        <div class="resultado__barra">
+          <button class="abrir-filtros" id="abrir-filtros">Filtrar</button>
+          <p id="contagem" aria-live="polite"></p>
+          <label class="ordem"><span>Ordenar por</span>
+            <select id="ordem">
+              <option value="recentes">Mais recentes</option>
+              <option value="desconto">Maior desconto</option>
+              <option value="menor">Menor preço</option>
+              <option value="avaliados">Mais bem avaliados</option>
+            </select>
+          </label>
+        </div>
+        <div class="filtros-ativos" id="filtros-ativos"></div>
+        <div class="grade" id="grade"></div>
+        <div class="vazio" id="vazio" hidden>
+          <p class="vazio__titulo" id="vazio-titulo">Nada por aqui com esses filtros.</p>
+          <p class="vazio__texto">Entram ofertas novas todos os dias. Enquanto isso, veja o que já está no ar:</p>
+          <a class="botao" href="?ver=tudo" data-nav>ver todas as ofertas</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <dialog class="detalhe" id="detalhe"></dialog>
+
+  <footer class="rodape">
+    <div class="rodape__grade">
+      <div>
+        <a class="v-marca" href="./" data-nav>Genally</a>
+        <p class="rodape__lema">Curadoria de boas escolhas</p>
+        <p>Promoções e achadinhos selecionados todos os dias. Você escolhe a loja e compra direto nela.</p>
+      </div>
+      <div>
+        <h3>Categorias</h3>
+        <ul id="rodape-cats"></ul>
+      </div>
+      <div>
+        <h3>Ofertas</h3>
+        <ul>
+          <li><a href="?tipo=dia" data-nav>Promo do dia</a></li>
+          <li><a href="?tipo=semana" data-nav>Promo da semana</a></li>
+          <li><a href="?tipo=achadinho" data-nav>Achadinhos</a></li>
+          <li><a href="?ver=tudo" data-nav>Todas as ofertas</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Onde comprar</h3>
+        <ul class="rodape__lojas">
+          <li><span class="ponto ponto--ml"></span> Mercado Livre</li>
+          <li><span class="ponto ponto--amazon"></span> Amazon</li>
+          <li><span class="ponto ponto--shopee"></span> Shopee</li>
+          <li><span class="ponto ponto--tiktok"></span> TikTok Shop</li>
+        </ul>
+      </div>
+    </div>
+    <p class="rodape__aviso"><strong>Transparência:</strong> este site reúne links de afiliado. Os botões levam para as lojas; você paga o mesmo preço e a Genally recebe uma pequena comissão. Preços e estoque podem mudar a qualquer momento, confira na loja antes de finalizar a compra.</p>
+    <p class="rodape__fim">© <span id="ano"></span> Genally · A arte de encontrar o que vale a pena</p>
+  </footer>
+
+  <script type="module" src="vitrine.js?v=17d9992b7f"></script>
+</body>
 </html>
