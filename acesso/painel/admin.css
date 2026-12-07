@@ -267,3 +267,6 @@ details[open] > .p-cats__titulo::after { content: "▴"; }
 .p-rapido__titulo { font-family: var(--serif); font-size: 1.6rem; color: var(--bordo); line-height: 1.1; }
 .p-rapido__texto { font-size: .9rem; color: var(--texto-suave); }
 .p-rapido[hidden], #rapido-painel[hidden] { display: none; }
+.p-item__alerta { font-size: .78rem; font-weight: 600; color: #B3261E; }
+#aviso-links small { display: block; margin-top: .4rem; }
+.p-aviso__acoes { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }

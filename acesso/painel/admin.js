@@ -4,12 +4,12 @@ import {
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
   listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste,
-} from "../../dados.js?v=d77b8a7646";
+} from "../../dados.js?v=7b993d466f";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "../../comum.js?v=d77b8a7646";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "../../gestor.js?v=d77b8a7646";
+} from "../../comum.js?v=7b993d466f";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "../../gestor.js?v=7b993d466f";
 
 const $ = (s) => document.querySelector(s);
 // De qual loja é o link (Mercado Livre, Amazon, Shopee ou TikTok Shop)?
@@ -99,6 +99,7 @@ async function iniciar() {
       await Promise.all([carregarLista(), carregarCategorias()]);
     } else {
       await Promise.all([carregarLista(), carregarCategorias(), carregarAfiliado()]);
+      renderLista(); // de novo, já com os códigos de afiliado (para o aviso de links)
       await receberColetados();
     }
     montarBookmarklet();
@@ -202,6 +203,7 @@ $("#form-afiliado").addEventListener("submit", async (e) => {
       if (novo && novo !== f.link) { f.link = novo; f.link_auto = true; await atualizarFila(f.id, f).catch(() => {}); }
     }
     renderFila();
+    renderLista();
   } catch (err) {
     toast(err.message);
   }
@@ -726,9 +728,55 @@ async function mudarCategoria(ids, nome) {
   await carregarLista();
 }
 
+// ---------- revisão de links: botões que parecem não ser link de afiliado ----------
+// TikTok Shop não entra: pelo endereço não dá pra saber se é de afiliado.
+const linksSuspeitos = (p) => LOJAS.filter((l) => p[l.chave] && ehAfiliado(p[l.chave], l.id) === false);
+let soSuspeitos = false;
+function renderAvisoLinks() {
+  const ruins = todos.filter((p) => linksSuspeitos(p).length);
+  const aviso = $("#aviso-links");
+  if (!ruins.length) soSuspeitos = false;
+  aviso.hidden = !ruins.length;
+  if (!ruins.length) return;
+  const consertaveis = ruins.filter((p) => linksSuspeitos(p).some((l) => linkAfiliado(p[l.chave], l.id))).length;
+  const nBotoes = ruins.reduce((n, p) => n + linksSuspeitos(p).length, 0);
+  aviso.innerHTML = `<strong>⚠ ${ruins.length === 1 ? "1 produto tem" : `${ruins.length} produtos têm`} ${nBotoes === 1 ? "um botão" : `${nBotoes} botões`} com link que não parece ser de afiliado.</strong> Quem comprar por ele não gera comissão.
+    <span class="p-aviso__acoes">
+      <button type="button" class="p-botao p-botao--mini p-botao--leve" data-links="filtrar">${soSuspeitos ? "mostrar todos" : "mostrar só esses"}</button>
+      ${consertaveis ? `<button type="button" class="p-botao p-botao--mini" data-links="corrigir">trocar pelo meu link de afiliado (${consertaveis})</button>` : ""}
+    </span>
+    ${consertaveis < ruins.length ? `<small>${consertaveis ? "Os outros" : "Esses"} precisam do link de afiliado colado à mão (toque em “editar”)${!afiliado.amazon_tag || !afiliado.ml_word ? ", ou salve seus códigos em “seus códigos de afiliado” lá em cima para a Amazon e o Mercado Livre serem trocados sozinhos" : ""}.</small>` : ""}`;
+}
+$("#aviso-links").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-links]");
+  if (!b) return;
+  if (b.dataset.links === "filtrar") {
+    soSuspeitos = !soSuspeitos;
+    renderLista();
+    return;
+  }
+  b.disabled = true;
+  let trocados = 0;
+  try {
+    for (const p of todos) {
+      const campos = {};
+      for (const l of linksSuspeitos(p)) {
+        const novo = linkAfiliado(p[l.chave], l.id);
+        if (novo && novo !== p[l.chave]) campos[l.chave] = novo;
+      }
+      if (Object.keys(campos).length) { await atualizarCampos(p.id, campos); trocados += Object.keys(campos).length; }
+    }
+    toast(trocados ? `${trocados === 1 ? "1 link trocado" : `${trocados} links trocados`} pelo seu link de afiliado ✦` : "Nada pra trocar");
+  } catch (err) {
+    toast(err.message);
+  }
+  await carregarLista();
+});
+
 function renderLista() {
+  renderAvisoLinks();
   const termo = semAcento($("#filtro-lista").value);
-  const lista = todos.filter((p) => !termo || semAcento(p.titulo).includes(termo));
+  const lista = todos.filter((p) => (!termo || semAcento(p.titulo).includes(termo)) && (!soSuspeitos || linksSuspeitos(p).length));
   $("#lista").innerHTML = lista.length
     ? lista.map((p) => {
         const lojas = LOJAS.filter((l) => p[l.chave]).map((l) => l.nome).join(", ");
@@ -738,6 +786,7 @@ function renderLista() {
           <img src="${esc(p.fotos?.[0] ?? "")}" alt="">
           <div>
             <p class="p-item__titulo">${esc(p.titulo)}</p>
+            ${linksSuspeitos(p).length ? `<p class="p-item__alerta">⚠ link sem afiliado: ${linksSuspeitos(p).map((l) => l.nome).join(", ")}</p>` : ""}
             <p class="p-item__meta">${naCampanha(p) ? `<span class="p-natal">${esc(CAMPANHA.nome)}</span> ` : ""}${TIPOS[p.tipo]?.nome} · ${seletorCategoria(p)} · ${dinheiro(p.preco)} · ${esc(lojas)} · ${situacao(p)}</p>
           </div>
           <div class="p-item__acoes">
