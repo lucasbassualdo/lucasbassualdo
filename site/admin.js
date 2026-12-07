@@ -3,12 +3,12 @@ import {
   listarTodos, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
-} from "./dados.js?v=a0331d1d82";
+} from "./dados.js?v=f38062d0fa";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=a0331d1d82";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=a0331d1d82";
+} from "./comum.js?v=f38062d0fa";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=f38062d0fa";
 
 const $ = (s) => document.querySelector(s);
 const OUTRAS = LOJAS.filter((l) => l.id !== "ml");
@@ -356,6 +356,21 @@ function noAr(p) {
   return p.ativo && p.disponivel && (!p.expira_em || new Date(p.expira_em) > new Date());
 }
 
+// Seletor de categoria direto na lista: escolhe e já salva.
+function seletorCategoria(p) {
+  const nomes = nomesCategorias();
+  const atual = categoriaValida(p.categoria) ? nomeOficial(p.categoria) : "";
+  return `<select class="p-item__cat ${atual ? "" : "p-item__cat--vazia"}" data-cat-produto="${esc(p.id)}" aria-label="categoria de ${esc(p.titulo)}">
+    ${atual ? "" : `<option value="" selected>escolher categoria…</option>`}
+    ${nomes.map((n) => `<option ${n === atual ? "selected" : ""}>${esc(n)}</option>`).join("")}
+  </select>`;
+}
+
+async function mudarCategoria(ids, nome) {
+  for (const id of ids) await atualizarCampos(id, { categoria: nome });
+  await carregarLista();
+}
+
 function renderLista() {
   const termo = semAcento($("#filtro-lista").value);
   const lista = todos.filter((p) => !termo || semAcento(p.titulo).includes(termo));
@@ -368,7 +383,7 @@ function renderLista() {
           <img src="${esc(p.fotos?.[0] ?? "")}" alt="">
           <div>
             <p class="p-item__titulo">${esc(p.titulo)}</p>
-            <p class="p-item__meta">${naCampanha(p) ? `<span class="p-natal">${esc(CAMPANHA.nome)}</span> ` : ""}${TIPOS[p.tipo]?.nome} · ${esc(p.categoria ?? "sem categoria")} · ${dinheiro(p.preco)} · ${esc(lojas)} · ${situacao(p)}</p>
+            <p class="p-item__meta">${naCampanha(p) ? `<span class="p-natal">${esc(CAMPANHA.nome)}</span> ` : ""}${TIPOS[p.tipo]?.nome} · ${seletorCategoria(p)} · ${dinheiro(p.preco)} · ${esc(lojas)} · ${situacao(p)}</p>
           </div>
           <div class="p-item__acoes">
             <button data-acao="editar" data-id="${esc(p.id)}">editar</button>
@@ -393,6 +408,18 @@ async function carregarLista() {
 }
 
 $("#filtro-lista").addEventListener("input", renderLista);
+
+$("#lista").addEventListener("change", async (e) => {
+  const sel = e.target.closest("select[data-cat-produto]");
+  if (!sel || !sel.value) return;
+  try {
+    await mudarCategoria([sel.dataset.catProduto], sel.value);
+    toast(`Agora está em “${sel.value}” ✦`);
+  } catch (err) {
+    toast(err.message);
+    renderLista();
+  }
+});
 
 $("#lista").addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-acao]");
@@ -432,6 +459,7 @@ async function carregarCategorias() {
     return;
   }
   renderCategorias();
+  if (todos.length) renderLista();
 }
 
 function renderCategorias() {
@@ -444,14 +472,43 @@ function renderCategorias() {
         ${c.imagem ? `<img src="${esc(c.imagem)}" alt="">` : `<span>${esc(c.nome.slice(0, 1))}</span>`}
       </button>
       <input class="p-cat__nome" value="${esc(c.nome)}" aria-label="nome da categoria" data-nome-original="${esc(c.nome)}">
-      <span class="p-cat__n">${contagem.get(c.nome) ?? 0} ${(contagem.get(c.nome) ?? 0) === 1 ? "oferta" : "ofertas"}</span>
+      <button type="button" class="p-cat__n" data-cat-acao="produtos" aria-expanded="${catAberta === c.nome}">
+        ${contagem.get(c.nome) ?? 0} ${(contagem.get(c.nome) ?? 0) === 1 ? "oferta" : "ofertas"} · <strong>${catAberta === c.nome ? "fechar" : "escolher produtos"}</strong>
+      </button>
       <div class="p-cat__acoes">
         <button type="button" data-cat-acao="subir" ${i === 0 ? "disabled" : ""} aria-label="subir">↑</button>
         <button type="button" data-cat-acao="descer" ${i === categorias.length - 1 ? "disabled" : ""} aria-label="descer">↓</button>
         <button type="button" data-cat-acao="ocultar">${c.ativa === false ? "mostrar" : "ocultar"}</button>
         <button type="button" data-cat-acao="excluir">excluir</button>
       </div>
+      ${catAberta === c.nome ? painelProdutos(c) : ""}
     </li>`).join("");
+  const sem = todos.filter((p) => !categoriaValida(p.categoria)).length;
+  $("#aviso-sem-cat").hidden = !sem;
+  $("#aviso-sem-cat").innerHTML = sem
+    ? `<strong>${sem} ${sem === 1 ? "oferta está" : "ofertas estão"} sem categoria</strong> e não ${sem === 1 ? "aparece" : "aparecem"} no menu da vitrine. Toque em “escolher produtos” na categoria certa e marque, ou escolha a categoria na lista “Na vitrine”.`
+    : "";
+}
+
+// Lista de produtos para marcar quais entram na categoria aberta.
+let catAberta = null;
+function painelProdutos(c) {
+  const lista = [...todos].sort((a, b) => (b.categoria === c.nome) - (a.categoria === c.nome) || (categoriaValida(a.categoria) - categoriaValida(b.categoria)));
+  return `
+    <div class="p-cat__painel">
+      <p class="p-dica">Marque os produtos que entram em <strong>${esc(c.nome)}</strong> e toque em salvar. Cada produto fica em uma categoria só: marcar aqui tira ele da categoria antiga.</p>
+      <input type="search" class="p-cat__busca" placeholder="procurar produto…" aria-label="procurar produto">
+      ${lista.length ? `<ul class="p-cat__produtos">${lista.map((p) => `
+        <li><label>
+          <input type="checkbox" value="${esc(p.id)}" ${p.categoria === c.nome ? "checked" : ""}>
+          <img src="${esc(p.fotos?.[0] ?? "")}" alt="">
+          <span>${esc(p.titulo)}<small>${p.categoria === c.nome ? "nesta categoria" : categoriaValida(p.categoria) ? `está em ${esc(nomeOficial(p.categoria))}` : "sem categoria"}</small></span>
+        </label></li>`).join("")}</ul>` : `<p class="p-dica">Ainda não tem produtos na vitrine.</p>`}
+      <div class="p-cat__salvar">
+        <button type="button" class="p-botao" data-cat-acao="salvar-produtos">salvar</button>
+        <button type="button" class="p-botao p-botao--leve" data-cat-acao="produtos">cancelar</button>
+      </div>
+    </div>`;
 }
 
 async function acaoCategoria(fn, ok) {
@@ -471,6 +528,27 @@ $("#lista-cats").addEventListener("click", async (e) => {
   const i = categorias.findIndex((c) => String(c.id) === li.dataset.id);
   const c = categorias[i];
   const acao = b.dataset.catAcao;
+  if (acao === "produtos") {
+    catAberta = catAberta === c.nome ? null : c.nome;
+    return renderCategorias();
+  }
+  if (acao === "salvar-produtos") {
+    const marcados = new Set([...li.querySelectorAll(".p-cat__produtos input:checked")].map((x) => x.value));
+    const entram = todos.filter((p) => marcados.has(String(p.id)) && p.categoria !== c.nome).map((p) => p.id);
+    const saem = todos.filter((p) => p.categoria === c.nome && !marcados.has(String(p.id))).map((p) => p.id);
+    b.disabled = true;
+    try {
+      for (const id of entram) await atualizarCampos(id, { categoria: c.nome });
+      for (const id of saem) await atualizarCampos(id, { categoria: null });
+      catAberta = null;
+      await carregarLista();
+      toast(entram.length || saem.length ? `“${c.nome}” atualizada ✦` : "Nada mudou");
+    } catch (err) {
+      toast(err.message);
+      b.disabled = false;
+    }
+    return;
+  }
   if (acao === "subir" || acao === "descer") {
     const nova = [...categorias];
     const j = acao === "subir" ? i - 1 : i + 1;
@@ -495,6 +573,16 @@ $("#lista-cats").addEventListener("click", async (e) => {
       await acaoCategoria(async () => salvarCategoria({ ...c, imagem: await enviarFoto(arq) }), "Imagem trocada ✦");
     };
     input.click();
+  }
+});
+
+$("#lista-cats").addEventListener("input", (e) => {
+  const busca = e.target.closest(".p-cat__busca");
+  if (!busca) return;
+  // filtra sem redesenhar, para não perder o que já foi marcado
+  const termo = semAcento(busca.value);
+  for (const item of busca.closest("li").querySelectorAll(".p-cat__produtos li")) {
+    item.hidden = Boolean(termo) && !semAcento(item.textContent).includes(termo);
   }
 });
 

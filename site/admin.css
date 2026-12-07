@@ -205,3 +205,24 @@ details[open] > .p-cats__titulo::after { content: "▴"; }
 .chat__item small { color: var(--texto-suave); }
 .chat__mudancas { margin: .4rem 0 .2rem 1.1rem; font-size: .88rem; }
 .chat__mudancas li { margin: .15rem 0; }
+
+/* categorias: escolher produtos de cada categoria */
+.p-cat__n { font: inherit; font-size: .78rem; color: var(--texto-suave); white-space: nowrap; padding: .35rem .65rem; border-radius: 999px; border: 1px solid var(--linha); background: #fff; cursor: pointer; }
+.p-cat__n strong { color: var(--bordo); font-weight: 600; }
+.p-cat__n:hover, .p-cat__n[aria-expanded="true"] { border-color: var(--bordo); background: var(--creme-claro); }
+.p-cat__painel { grid-column: 1 / -1; background: var(--creme-claro); border-radius: 12px; padding: .9rem 1rem; margin: .2rem 0 .4rem; }
+.p-cat__painel .p-dica { margin: 0 0 .6rem; }
+.p-cartao input.p-cat__busca { width: 100%; margin-bottom: .5rem; }
+.p-cat__produtos { list-style: none; max-height: 320px; overflow: auto; display: grid; gap: .2rem; }
+.p-cat__produtos label { display: flex; align-items: center; gap: .6rem; padding: .35rem .4rem; border-radius: 8px; cursor: pointer; }
+.p-cat__produtos label:hover { background: #fff; }
+.p-cat__produtos input { width: 18px; height: 18px; accent-color: var(--bordo); flex: none; }
+.p-cat__produtos img { width: 38px; height: 38px; border-radius: 6px; object-fit: cover; background: var(--fundo-foto); flex: none; }
+.p-cat__produtos span { font-size: .86rem; line-height: 1.3; }
+.p-cat__produtos small { display: block; font-size: .72rem; color: var(--texto-suave); }
+.p-cat__salvar { display: flex; gap: .5rem; margin-top: .7rem; }
+.p-botao--leve { background: #fff !important; color: var(--bordo) !important; border: 1px solid var(--linha) !important; }
+#aviso-sem-cat { margin: .6rem 0; }
+/* categoria direto na lista "Na vitrine" */
+.p-item__cat { font: inherit; font-size: .78rem; color: var(--bordo); border: 1px solid var(--linha); border-radius: 999px; padding: .1rem .5rem; background: #fff; max-width: 180px; }
+.p-item__cat--vazia { border-color: var(--bordo); background: var(--blush); font-weight: 600; }

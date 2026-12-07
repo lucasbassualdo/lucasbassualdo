@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="base.css?v=a0331d1d82">
-  <link rel="stylesheet" href="admin.css?v=a0331d1d82">
+  <link rel="stylesheet" href="base.css?v=f38062d0fa">
+  <link rel="stylesheet" href="admin.css?v=f38062d0fa">
 </head>
 <body class="painel">
   <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: nada vai para o ar de verdade. <button id="resetar-demo">recomeçar exemplos</button></div>
@@ -134,9 +134,10 @@
     <!-- CATEGORIAS -->
     <section class="p-cartao" id="categorias">
       <details>
-        <summary class="p-cats__titulo"><h2>Categorias do menu</h2><span>adicionar, renomear, reordenar e esconder</span></summary>
+        <summary class="p-cats__titulo"><h2>Categorias do menu</h2><span>colocar produtos, adicionar, renomear, reordenar e esconder</span></summary>
         <p class="p-aviso" id="aviso-cats" hidden>Estas são as categorias de fábrica. Para editar, rode uma vez o arquivo <code>supabase/SETUP-COMPLETO.sql</code> no Supabase (SQL Editor &gt; New query &gt; colar &gt; Run).</p>
-        <p class="p-dica">Toque no nome para renomear (as ofertas vão junto). Toque na imagem para trocar. “Ocultar” tira do menu sem apagar.</p>
+        <p class="p-aviso" id="aviso-sem-cat" hidden></p>
+        <p class="p-dica"><strong>Para colocar produtos numa categoria</strong>, toque em “escolher produtos” e marque. No dia a dia, a categoria também é escolhida ao criar o anúncio (chat ou formulário) e pode ser trocada na lista “Na vitrine”.<br>Toque no nome para renomear (as ofertas vão junto) e na imagem para trocar. “Ocultar” tira do menu sem apagar.</p>
         <ul class="p-cats" id="lista-cats"></ul>
         <input type="file" id="input-img-cat" accept="image/*" hidden>
         <form class="p-nova-cat" id="form-nova-cat">
@@ -158,6 +159,6 @@
 
   <div class="p-toast" id="toast" role="status" hidden></div>
 
-  <script type="module" src="admin.js?v=a0331d1d82"></script>
+  <script type="module" src="admin.js?v=f38062d0fa"></script>
 </body>
 </html>
