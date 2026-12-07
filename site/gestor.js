@@ -2,14 +2,14 @@
 // "muda o preço do vestido para 79,90", "pausa a air fryer", "exclui o fone", "lista as promos do dia".
 // A IA (função assistente, modo "gerenciar") interpreta; este arquivo tem um intérprete simples
 // para quando a IA não está disponível (e para o modo demonstração), e o que é comum aos dois.
-import { semAcento, TIPOS, dinheiro } from "./comum.js?v=f38062d0fa";
+import { semAcento, TIPOS, dinheiro } from "./comum.js?v=04cb429038";
 
 export const ACOES = ["editar", "pausar", "reativar", "excluir", "renovar", "listar", "abrir_formulario", "novo_anuncio", "nenhuma"];
 
 const VAZIO = {
   titulo: null, descricao: null, preco: null, preco_original: null, categoria: null, criar_categoria: null,
   tipo: null, natal: null, tags_adicionar: [], tags_remover: [],
-  link_amazon: null, link_shopee: null, link_tiktok: null, remover_links: [], fotos: null,
+  link_ml: null, link_amazon: null, link_shopee: null, link_tiktok: null, remover_links: [], fotos: null,
 };
 export const alteracoesVazias = () => structuredClone(VAZIO);
 
@@ -103,10 +103,11 @@ export function descreverMudancas(p, alt, extra = {}) {
   if (alt.natal != null) linhas.push(alt.natal ? "entra no especial de Natal" : "sai do especial de Natal");
   if (alt.tags_adicionar?.length) linhas.push(`tags novas: ${alt.tags_adicionar.join(", ")}`);
   if (alt.tags_remover?.length) linhas.push(`tira tags: ${alt.tags_remover.join(", ")}`);
-  for (const [k, nome] of [["link_amazon", "Amazon"], ["link_shopee", "Shopee"], ["link_tiktok", "TikTok"]]) {
-    if (alt[k]) linhas.push(`botão “Comprar ${nome === "Amazon" ? "na" : nome === "Shopee" ? "na" : "no"} ${nome}”: ${p[k] ? "link trocado" : "novo"}`);
+  const LJ = { ml: ["link_ml", "Mercado Livre", "no"], amazon: ["link_amazon", "Amazon", "na"], shopee: ["link_shopee", "Shopee", "na"], tiktok: ["link_tiktok", "TikTok Shop", "no"] };
+  for (const [k, nome, art] of Object.values(LJ)) {
+    if (alt[k]) linhas.push(`botão “Comprar ${art} ${nome}”: ${p[k] ? "link trocado" : "novo"}`);
   }
-  for (const l of alt.remover_links ?? []) linhas.push(`tira o botão da ${l === "tiktok" ? "TikTok" : l[0].toUpperCase() + l.slice(1)}`);
+  for (const l of alt.remover_links ?? []) if (LJ[l]) linhas.push(`tira o botão ${LJ[l][2]} ${LJ[l][1]}`);
   if (alt.fotos === "adicionar" && extra.fotos) linhas.push(`${extra.fotos} foto(s) nova(s)`);
   if (alt.fotos === "substituir" && extra.fotos) linhas.push(`troca as fotos por ${extra.fotos} nova(s)`);
   if (alt.fotos === "capa" && extra.fotos) linhas.push("foto nova vira a capa");

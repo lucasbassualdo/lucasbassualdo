@@ -7,6 +7,7 @@ export const LOJAS = [
   { chave: "link_tiktok", id: "tiktok", nome: "TikTok Shop", botao: "Comprar no TikTok", dominios: /(^|\.)tiktok\.com$/ },
 ];
 
+// Qualquer link de loja (LOJAS) começa um anúncio no chat; a loja do link vira o botão de compra.
 // A API do Mercado Livre exige um app (que hoje não conseguimos criar). Sem ele, o link não é lido
 // automaticamente: o caminho principal é link + print do anúncio (ou foto + nome + preço).
 // Se um dia o app existir (secrets ML_CLIENT_ID/ML_CLIENT_SECRET), mude para true.

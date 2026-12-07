@@ -1,4 +1,4 @@
-// Assistente do painel: lê o link do Mercado Livre, os prints/fotos e o texto da Gey e monta o anúncio.
+// Assistente do painel: lê o link do produto (Mercado Livre, Amazon, Shopee ou TikTok Shop), os prints/fotos e o texto da Gey e monta o anúncio.
 // modo "criar": { modo, link, imagens: [url], texto }
 // modo "ajustar": { modo, rascunho, pedido }
 // modo "gerenciar": { modo, pedido, produtos: [resumo], imagens: n }  -> pedidos sobre anúncios publicados
@@ -19,18 +19,19 @@ const resposta = (corpo: unknown, status = 200) =>
 const MODELO = "claude-opus-5-5";
 
 const SISTEMA = `Você é o assistente do painel da Gey, que divulga ofertas (links de afiliado) numa vitrine de achadinhos.
-Sua tarefa é montar um anúncio a partir do link do Mercado Livre, das imagens (prints do anúncio ou fotos do produto) e do texto que ela mandar.
+Sua tarefa é montar um anúncio a partir do link do produto (de uma destas lojas: Mercado Livre, Amazon, Shopee ou TikTok Shop; a mensagem diz qual), das imagens (prints do anúncio ou fotos do produto) e do texto que ela mandar.
 
 De onde vêm os dados:
-- O link do Mercado Livre serve sempre para o botão de compra. Quando a Gey mandou print, foto ou texto, ESSA é a fonte: monte o anúncio por eles e não tente abrir o link.
+- O link serve sempre para o botão de compra da loja dele. Quando a Gey mandou print, foto ou texto, ESSA é a fonte: monte o anúncio por eles e não tente abrir o link.
 - Só quando ela mandou apenas o link, e as ferramentas web_fetch e web_search estiverem disponíveis, abra o anúncio com web_fetch (o endereço final do anúncio, se vier; senão o link dela) e leia título, preço atual, preço anterior (riscado), nota, número de avaliações, descrição e as fotos do produto.
-- Se a página não abrir (erro, bloqueio ou tela de verificação/login), tente UMA busca com web_search usando o nome do produto que aparece no endereço (ou o código MLB) para descobrir o título. Preço vindo de busca pode estar desatualizado: não use; deixe preco null e cite "preço" em "faltando".
-- fotos_link: endereços completos (https) das fotos do produto que aparecem na página do anúncio (normalmente em http2.mlstatic.com), da principal para as outras, no máximo 8. Nunca monte nem adivinhe endereços. Se não leu a página, lista vazia.
+- Se a página não abrir (erro, bloqueio ou tela de verificação/login), tente UMA busca com web_search usando o nome do produto que aparece no endereço (ou o código do produto, como MLB ou ASIN) para descobrir o título. Preço vindo de busca pode estar desatualizado: não use; deixe preco null e cite "preço" em "faltando".
+- fotos_link: endereços completos (https) das fotos do produto que aparecem na página do anúncio (ex.: http2.mlstatic.com no Mercado Livre, m.media-amazon.com na Amazon, susercontent.com na Shopee, tiktokcdn na TikTok), da principal para as outras, no máximo 8. Nunca monte nem adivinhe endereços. Se não leu a página, lista vazia.
 - lido_do_link: true só se você conseguiu ler a página do anúncio.
 
 Regras:
 - Responda sempre chamando a ferramenta "anuncio". Nunca responda só com texto.
 - Nunca invente dados. Preço, preço anterior, nota e número de avaliações só entram se aparecerem na página do anúncio, nas imagens, no texto da Gey ou nos dados do Mercado Livre; caso contrário use null e cite o campo em "faltando".
+- Avaliações: nota e quantidade da própria loja do link.
 - Se houver "dados do Mercado Livre", eles são a fonte mais confiável para preço, avaliações e categoria. As imagens e o texto da Gey servem para completar o que faltar.
 - Preços em reais, como número (ex.: 1299.9).
 - Título: claro e curto (até ~70 caracteres), sem CAIXA ALTA, sem emojis, com o que o produto é e a característica principal.
@@ -100,9 +101,27 @@ function validar(x: any): Campos | null {
 }
 
 // Ferramentas do próprio Claude para abrir o link do anúncio (rodam nos servidores da Anthropic).
-const DOMINIOS_ML = ["mercadolivre.com.br", "mercadolivre.com", "mercadolibre.com", "meli.la", "mlstatic.com"];
+// Sites das lojas que o Claude pode abrir (subdomínios incluídos).
+const DOMINIOS_LOJAS = [
+  "mercadolivre.com.br", "mercadolivre.com", "mercadolibre.com", "meli.la", "mlstatic.com",
+  "amazon.com.br", "amazon.com", "amzn.to", "a.co", "media-amazon.com",
+  "shopee.com.br", "shp.ee", "susercontent.com",
+  "tiktok.com",
+];
+// Hosts aceitos para as fotos lidas da página.
+const FOTO_LOJA = /^https:\/\/([\w-]+\.)*(mlstatic\.com|media-amazon\.com|ssl-images-amazon\.com|susercontent\.com|shopee\.com\.br|tiktokcdn(-us)?\.com|ibyteimg\.com)\/\S+$/i;
+const NOME_LOJA: Record<string, string> = { ml: "Mercado Livre", amazon: "Amazon", shopee: "Shopee", tiktok: "TikTok Shop" };
+function lojaDoLink(url: string): string | null {
+  let h = "";
+  try { h = new URL(url).hostname.toLowerCase(); } catch { return null; }
+  if (ehLinkMercadoLivre(url)) return "ml";
+  if (/(^|\.)(amazon\.com(\.br)?|amzn\.to|a\.co)$/.test(h)) return "amazon";
+  if (/(^|\.)(shopee\.com\.br|shp\.ee)$/.test(h)) return "shopee";
+  if (/(^|\.)tiktok\.com$/.test(h)) return "tiktok";
+  return null;
+}
 const FERRAMENTAS_WEB = [
-  { type: "web_fetch_20260318", name: "web_fetch", max_uses: 3, allowed_domains: DOMINIOS_ML, max_content_tokens: 60000 },
+  { type: "web_fetch_20260318", name: "web_fetch", max_uses: 3, allowed_domains: DOMINIOS_LOJAS, max_content_tokens: 60000 },
   { type: "web_search_20260318", name: "web_search", max_uses: 2 },
 ];
 
@@ -161,7 +180,7 @@ Ela vai pedir mudanças em anúncios que JÁ ESTÃO publicados. Você recebe a l
 Responda sempre chamando a ferramenta "gestao". Nunca responda só com texto.
 
 Ações:
-- editar: mudar título, descrição, preço, preço antes (preco_original), categoria, tipo (dia = promo do dia, semana = promo da semana, achadinho), especial de Natal (natal true/false), tags, links de Amazon/Shopee/TikTok (ou remover esses botões), fotos (quando ela anexar imagens: "adicionar", "substituir" todas ou "capa" para a nova virar a primeira).
+- editar: mudar título, descrição, preço, preço antes (preco_original), categoria, tipo (dia = promo do dia, semana = promo da semana, achadinho), especial de Natal (natal true/false), tags, links de compra de Mercado Livre/Amazon/Shopee/TikTok Shop (link_ml, link_amazon, link_shopee, link_tiktok; ou remover esses botões, sem deixar o anúncio sem nenhum), fotos (quando ela anexar imagens: "adicionar", "substituir" todas ou "capa" para a nova virar a primeira).
 - pausar (tirar da vitrine sem apagar), reativar (voltar pra vitrine), renovar (renovar o prazo de promo vencida), excluir (apagar de vez).
 - listar: mostrar anúncios que combinam com o pedido (ex.: "quais estão pausados", "lista as promos do dia"). Ponha os ids em produto_ids.
 - abrir_formulario: quando ela quer editar algo que não dá para dizer em uma frase, ou pede "abre o anúncio X".
@@ -199,13 +218,13 @@ const FERRAMENTA_GESTAO = {
           natal: { type: ["boolean", "null"] },
           tags_adicionar: { type: "array", items: { type: "string" } },
           tags_remover: { type: "array", items: { type: "string" } },
-          link_amazon: NULO_TXT, link_shopee: NULO_TXT, link_tiktok: NULO_TXT,
-          remover_links: { type: "array", items: { type: "string", enum: ["amazon", "shopee", "tiktok"] } },
+          link_ml: NULO_TXT, link_amazon: NULO_TXT, link_shopee: NULO_TXT, link_tiktok: NULO_TXT,
+          remover_links: { type: "array", items: { type: "string", enum: ["ml", "amazon", "shopee", "tiktok"] } },
           fotos: { anyOf: [{ type: "string", enum: ["adicionar", "substituir", "capa"] }, { type: "null" }] },
         },
         required: [
           "titulo", "descricao", "preco", "preco_original", "categoria", "criar_categoria", "tipo", "natal",
-          "tags_adicionar", "tags_remover", "link_amazon", "link_shopee", "link_tiktok", "remover_links", "fotos",
+          "tags_adicionar", "tags_remover", "link_ml", "link_amazon", "link_shopee", "link_tiktok", "remover_links", "fotos",
         ],
         additionalProperties: false,
       },
@@ -302,7 +321,8 @@ Deno.serve(async (req: Request) => {
     }
 
     const link = String(corpo.link ?? "").trim();
-    if (!ehLinkMercadoLivre(link)) return resposta({ erro: "Esse link não é do Mercado Livre." }, 400);
+    const loja = lojaDoLink(link);
+    if (!loja) return resposta({ erro: "Esse link não é do Mercado Livre, da Amazon, da Shopee nem do TikTok Shop." }, 400);
     // Fotos chegam como URL pública do Storage ou embutidas (data:image/...;base64) quando o Storage não está pronto.
     const DATA_RE = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
     const imagens: string[] = (Array.isArray(corpo.imagens) ? corpo.imagens : [])
@@ -312,7 +332,7 @@ Deno.serve(async (req: Request) => {
     // 1) API oficial do Mercado Livre (só responde com credenciais de app; sem elas, segue para a leitura pelo Claude).
     let ml: ProdutoML | null = null;
     try {
-      if (Deno.env.get("ML_CLIENT_ID")) ml = await buscarProduto(link);
+      if (loja === "ml" && Deno.env.get("ML_CLIENT_ID")) ml = await buscarProduto(link);
     } catch (e) {
       console.warn("ML indisponível:", String(e));
     }
@@ -331,18 +351,19 @@ Deno.serve(async (req: Request) => {
       {
         type: "text",
         text:
-          `Link do Mercado Livre: ${link}\n` +
+          `Loja do link: ${NOME_LOJA[loja]}\n` +
+          `Link do produto: ${link}\n` +
           (lerPeloClaude && destino !== link ? `Endereço final do anúncio: ${destino}\n` : "") +
           `Imagens enviadas: ${imagens.length}\n` +
           (temMaterial ? "Fonte dos dados: o material que a Gey mandou (não abra o link).\n" : "") +
-          `Dados do Mercado Livre: ${ml ? JSON.stringify({ ...ml, fotos: `${ml.fotos.length} fotos` }) : "indisponíveis"}\n` +
+          (ml ? `Dados do Mercado Livre: ${JSON.stringify({ ...ml, fotos: `${ml.fotos.length} fotos` })}\n` : "") +
           `Categorias da vitrine (escolha exatamente uma destas): ${categorias.join(", ") || "nenhuma ainda"}\n` +
           `Texto da Gey: ${String(corpo.texto ?? "").slice(0, 2000) || "(nenhum)"}`,
       },
     ];
     const campos = await perguntarAoClaude(conteudo, lerPeloClaude);
     const fotosLink = campos.fotos_link
-      .filter((u) => typeof u === "string" && /^https:\/\/([\w-]+\.)*mlstatic\.com\/\S+\.(jpe?g|webp|png)(\?\S*)?$/i.test(u))
+      .filter((u) => typeof u === "string" && FOTO_LOJA.test(u))
       .slice(0, 8);
     // Só o link e nada foi lido: aí sim pede o print.
     if (!temMaterial && !ml && !campos.lido_do_link && !campos.titulo) {
@@ -371,6 +392,7 @@ Deno.serve(async (req: Request) => {
         disponivel: ml?.disponivel ?? true,
       },
       prints,
+      loja,
       fonte: ml ? "mercado_livre+ia" : campos.lido_do_link ? "link+ia" : "ia",
       lido_do_link: Boolean(ml) || campos.lido_do_link,
     });

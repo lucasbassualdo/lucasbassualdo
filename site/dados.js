@@ -1,7 +1,7 @@
 // Camada de dados: Supabase quando configurado, senão localStorage com exemplos.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=f38062d0fa";
-import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=f38062d0fa";
-import { CATEGORIAS_PADRAO } from "./comum.js?v=f38062d0fa";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=04cb429038";
+import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=04cb429038";
+import { CATEGORIAS_PADRAO } from "./comum.js?v=04cb429038";
 
 export const modoDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY;
 
@@ -115,6 +115,9 @@ export async function salvarProduto(p) {
       throw new Error("Sua conta ainda não está liberada como admin (falta o seu e-mail na tabela admins).");
     }
     if (/JWT|token/i.test(error.message)) throw new Error("Sua sessão expirou: saia e entre de novo.");
+    if (/link_ml/.test(error.message) && /null/i.test(error.message))
+      throw new Error("Para publicar anúncio sem link do Mercado Livre, rode uma vez no Supabase o arquivo supabase/migrations/20261209000000_lojas.sql (SQL Editor > New query > colar > Run).");
+    if (/produtos_um_link/.test(error.message)) throw new Error("O anúncio precisa de pelo menos um link de compra.");
     throw new Error(error.message);
   }
 }
@@ -224,7 +227,7 @@ async function chamarAssistente(corpo) {
   return data;
 }
 
-export async function assistenteCriar({ link, imagens, texto }) {
+export async function assistenteCriar({ link, loja, imagens, texto }) {
   if (modoDemo) {
     await new Promise((r) => setTimeout(r, 1200));
     const base = produtoDeExemploImportado(link);
@@ -238,7 +241,7 @@ export async function assistenteCriar({ link, imagens, texto }) {
       },
     };
   }
-  return chamarAssistente({ modo: "criar", link, imagens, texto });
+  return chamarAssistente({ modo: "criar", link, loja, imagens, texto });
 }
 
 // Interpreta um pedido de gestão ("muda o preço do vestido", "pausa a air fryer") sobre os anúncios publicados.

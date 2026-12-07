@@ -3,15 +3,18 @@ import {
   listarTodos, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
-} from "./dados.js?v=f38062d0fa";
+} from "./dados.js?v=04cb429038";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=f38062d0fa";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=f38062d0fa";
+} from "./comum.js?v=04cb429038";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=04cb429038";
 
 const $ = (s) => document.querySelector(s);
-const OUTRAS = LOJAS.filter((l) => l.id !== "ml");
+// De qual loja é o link (Mercado Livre, Amazon, Shopee ou TikTok Shop)?
+const lojaDoLink = (u) => LOJAS.find((l) => linkValido(u, l)) ?? null;
+const LINKS_VAZIOS = Object.fromEntries(LOJAS.map((l) => [l.chave, null]));
+const nomeComArtigo = (l) => (l.id === "ml" || l.id === "tiktok" ? `no ${l.nome}` : `na ${l.nome}`);
 
 let rascunho = null;   // produto em edição
 let todos = [];
@@ -173,7 +176,7 @@ function abrirRascunho(p, { editando = false, origem = "ml", motivo = "" } = {})
   aviso.hidden = editando;
   aviso.className = "p-aviso" + (origem === "falhou" ? " p-aviso--erro" : "");
   aviso.textContent =
-    origem === "ml" ? "Puxei os dados do Mercado Livre. Confira e ajuste o que quiser."
+    origem === "ml" ? "Confira os dados e ajuste o que quiser."
     : origem === "falhou" ? `Não consegui puxar os dados automaticamente (${motivo}). Sem problema: anexe as fotos ou um print e preencha abaixo.`
     : "Anexe as fotos ou um print e preencha abaixo.";
 
@@ -186,9 +189,7 @@ function abrirRascunho(p, { editando = false, origem = "ml", motivo = "" } = {})
   $("#campo-avaliacoes").value = p.avaliacao_total ?? "";
   document.querySelector(`input[name="tipo"][value="${p.tipo ?? "achadinho"}"]`).checked = true;
 
-  const temOutros = OUTRAS.some((l) => p[l.chave]);
-  marcarOutros(temOutros);
-  for (const l of OUTRAS) {
+  for (const l of LOJAS) {
     const campo = $(`#link-${l.id}`);
     campo.value = p[l.chave] ?? "";
     campo.classList.remove("invalido");
@@ -254,14 +255,19 @@ $("#form-cat-rapida").addEventListener("submit", async (e) => {
   }
 });
 
-function marcarOutros(sim) {
-  document.querySelectorAll("[data-outros]").forEach((b) => b.classList.toggle("ativo", (b.dataset.outros === "sim") === sim));
-  $("#outros").hidden = !sim;
-  if (sim) setTimeout(() => $("#link-amazon").focus(), 50);
-}
-
-document.querySelectorAll("[data-outros]").forEach((b) =>
-  b.addEventListener("click", () => marcarOutros(b.dataset.outros === "sim")),
+// Colou o link na loja errada? Move sozinho para o campo da loja certa.
+document.querySelectorAll(".p-outros input[type=url]").forEach((campo) =>
+  campo.addEventListener("change", () => {
+    const v = campo.value.trim();
+    const loja = v && lojaDoLink(v);
+    if (!loja || `link-${loja.id}` === campo.id) return;
+    const certo = $(`#link-${loja.id}`);
+    if (!certo.value.trim()) {
+      certo.value = v;
+      campo.value = "";
+      toast(`Esse link é ${nomeComArtigo(loja)}: coloquei no campo certo ✓`);
+    }
+  }),
 );
 
 function fecharRascunho() {
@@ -277,18 +283,24 @@ $("#publicar").addEventListener("click", async () => {
   if (!rascunho) return;
   $("#erro-publicar").textContent = "";
 
-  const usarOutros = !$("#outros").hidden;
   const links = {};
-  for (const l of OUTRAS) {
+  for (const l of LOJAS) {
     const campo = $(`#link-${l.id}`);
-    const v = usarOutros ? campo.value.trim() : "";
+    const v = campo.value.trim();
     campo.classList.remove("invalido");
     if (v && !linkValido(v, l)) {
       campo.classList.add("invalido");
-      $("#erro-publicar").textContent = `O link em “${l.nome}” não é da ${l.nome}. Confira e cole de novo.`;
+      const outra = lojaDoLink(v);
+      $("#erro-publicar").textContent = outra
+        ? `Esse link é ${nomeComArtigo(outra)}, não ${nomeComArtigo(l)}. Cole no campo “${outra.nome}”.`
+        : `O link em “${l.nome}” não é ${nomeComArtigo(l)}. Confira e cole de novo.`;
       return;
     }
     links[l.chave] = v || null;
+  }
+  if (!Object.values(links).some(Boolean)) {
+    $("#erro-publicar").textContent = "Cole pelo menos um link de compra (Mercado Livre, Amazon, Shopee ou TikTok Shop).";
+    return;
   }
 
   const tipo = document.querySelector('input[name="tipo"]:checked').value;
@@ -345,7 +357,7 @@ $("#publicar").addEventListener("click", async () => {
 
 // ---------- lista ----------
 function situacao(p) {
-  if (!p.disponivel) return `<span class="fora">saiu do ar no Mercado Livre</span>`;
+  if (!p.disponivel) return `<span class="fora">saiu do ar na loja</span>`;
   if (!p.ativo) return `<span class="fora">pausado</span>`;
   if (p.expira_em && new Date(p.expira_em) < new Date()) return `<span class="fora">vencido em ${quando(p.expira_em)}</span>`;
   if (p.expira_em) return `no ar até ${quando(p.expira_em)}`;
@@ -679,13 +691,13 @@ function cartaoPrevia(p, { comBotoes = false } = {}) {
 
 function chatInicio() {
   pararDeOuvir();
-  Object.assign(chat, { etapa: "link", link: null, rascunho: null, prints: [], pendentes: [], textoPendente: "", anexos: [], feito: {} });
+  Object.assign(chat, { etapa: "link", link: null, loja: null, rascunho: null, prints: [], pendentes: [], textoPendente: "", anexos: [], feito: {} });
   renderAnexos();
   $("#chat-mensagens").innerHTML = "";
   $("#erro-link").textContent = "";
   msg("bot", LEITURA_AUTOMATICA_ML
-    ? "Oi, Gey! ✦ Me manda o <strong>link do Mercado Livre</strong> do produto (pode ser o seu link de afiliado) que eu abro o anúncio e monto tudo pra você. Se quiser, anexa também um <strong>print</strong> 📎 ou fala no 🎤 o que sabe.<br><br>Também cuido dos anúncios que já estão no ar: é só pedir, por exemplo “muda o preço do vestido para 79,90”, “pausa a air fryer”, “coloca o fone no Natal”, “exclui a garrafa” ou “lista as promos do dia”."
-    : "Oi, Gey! ✦ Pra montar o anúncio eu preciso de duas coisas:<br>1. o <strong>link do Mercado Livre</strong> (vai no botão de compra)<br>2. o <strong>print do anúncio</strong> 📎, ou uma foto do produto com o <strong>nome e o preço</strong> (pode escrever ou falar no 🎤)<br><br>Pode mandar tudo junto ou um de cada vez.<br><br>Também cuido dos anúncios que já estão no ar: é só pedir, por exemplo “muda o preço do vestido para 79,90”, “pausa a air fryer”, “coloca o fone no Natal”, “exclui a garrafa” ou “lista as promos do dia”.");
+    ? "Oi, Gey! ✦ Me manda o <strong>link do produto</strong> (Mercado Livre, Amazon, Shopee ou TikTok Shop, pode ser o seu link de afiliado) que eu reconheço a loja, crio o botão certo e monto o anúncio pra você. Se quiser, anexa também um <strong>print</strong> 📎 ou fala no 🎤 o que sabe.<br><br>Também cuido dos anúncios que já estão no ar: é só pedir, por exemplo “muda o preço do vestido para 79,90”, “pausa a air fryer”, “coloca o fone no Natal”, “exclui a garrafa” ou “lista as promos do dia”."
+    : "Oi, Gey! ✦ Pra montar o anúncio eu preciso de duas coisas:<br>1. o <strong>link do produto</strong> (Mercado Livre, Amazon, Shopee ou TikTok Shop: vira o botão de compra)<br>2. o <strong>print do anúncio</strong> 📎, ou uma foto do produto com o <strong>nome e o preço</strong> (pode escrever ou falar no 🎤)<br><br>Pode mandar tudo junto ou um de cada vez.<br><br>Também cuido dos anúncios que já estão no ar: é só pedir, por exemplo “muda o preço do vestido para 79,90”, “pausa a air fryer”, “coloca o fone no Natal”, “exclui a garrafa” ou “lista as promos do dia”.");
 }
 
 // ---------- anexos na caixa de envio ----------
@@ -793,19 +805,28 @@ $("#chat-mensagens").addEventListener("click", async (e) => {
 
 async function responder(texto, imagens) {
   const urls = texto.match(URL_RE) ?? [];
-  const linkML = urls.find((u) => linkValido(u, LOJAS[0]));
+  const linkLoja = chat.etapa === "links" ? null : urls.map((u) => ({ u, loja: lojaDoLink(u) })).find((x) => x.loja);
+  const linkML = linkLoja?.u;
 
-  // Novo link do Mercado Livre: começa (ou recomeça) um anúncio
+  // Link de qualquer loja: começa (ou recomeça) um anúncio, com o botão daquela loja
   if (linkML && (!chat.rascunho || chat.etapa === "link")) {
     chat.link = linkML;
+    chat.loja = linkLoja.loja;
     const extra = [chat.textoPendente, texto.replace(linkML, "").trim()].filter(Boolean).join("\n");
     const fotos = [...chat.pendentes, ...imagens];
     // Sem leitura automática do link, só o link não basta: pede o print (ou foto + nome + preço) antes de chamar a IA.
     if (!LEITURA_AUTOMATICA_ML && !fotos.length && !extra) return pedirPrint();
     return criar(fotos, extra);
   }
-  if (linkML && chat.rascunho) {
+  // Anúncio em andamento + link de outra loja: vira mais um botão (sem perguntar).
+  if (linkML && chat.rascunho && !chat.rascunho[linkLoja.loja.chave]) {
+    chat.rascunho[linkLoja.loja.chave] = linkML;
+    msg("bot", `Botão <strong>“${esc(linkLoja.loja.botao)}”</strong> adicionado ✓`);
+    if (!texto.replace(linkML, "").trim() && !imagens.length) return repetirPergunta();
+  }
+  if (linkML && chat.rascunho && chat.rascunho[linkLoja.loja.chave] && chat.rascunho[linkLoja.loja.chave] !== linkML) {
     chat.proximoLink = linkML;
+    chat.proximaLoja = linkLoja.loja;
     return msg("bot", "Esse é outro produto? Posso descartar o anúncio atual e começar um novo com esse link.", [
       { texto: "começar novo com esse link", acao: "trocar-link", principal: true },
       { texto: "não, continuar este", acao: "continuar" },
@@ -821,8 +842,8 @@ async function responder(texto, imagens) {
     if (imagens.length) chat.pendentes.push(...imagens);
     if (texto) chat.textoPendente = [chat.textoPendente, texto].filter(Boolean).join("\n");
     return msg("bot", imagens.length || texto
-      ? "Recebi ✓ Agora me manda o <strong>link do Mercado Livre</strong>: é ele que vai no botão da vitrine e garante a sua comissão."
-      : "Pra começar, cola aqui o <strong>link do Mercado Livre</strong> do produto (de preferência o seu link de afiliado).");
+      ? "Recebi ✓ Agora me manda o <strong>link do produto</strong> (Mercado Livre, Amazon, Shopee ou TikTok Shop): é ele que vira o botão de compra e garante a sua comissão."
+      : "Pra começar, cola aqui o <strong>link do produto</strong>: Mercado Livre, Amazon, Shopee ou TikTok Shop (de preferência o seu link de afiliado).");
   }
 
   if (chat.etapa === "preco") {
@@ -877,16 +898,16 @@ async function responder(texto, imagens) {
     }
     const aceitos = [], recusados = [];
     for (const u of urls) {
-      const loja = OUTRAS.find((l) => linkValido(u, l));
+      const loja = lojaDoLink(u);
       if (loja) {
         chat.rascunho[loja.chave] = u;
         aceitos.push(loja.nome);
       } else recusados.push(u);
     }
-    const temAlgum = OUTRAS.filter((l) => chat.rascunho[l.chave]).map((l) => `✓ ${l.nome}`).join("<br>");
+    const temAlgum = LOJAS.filter((l) => chat.rascunho[l.chave]).map((l) => `✓ ${l.nome}`).join("<br>");
     return msg("bot",
       (aceitos.length ? `Anotei: <strong>${aceitos.join(", ")}</strong>.<br>` : "") +
-      (recusados.length ? `Esse link eu não reconheci como Amazon, Shopee ou TikTok: <em>${esc(recusados[0])}</em><br>` : "") +
+      (recusados.length ? `Esse link eu não reconheci como Mercado Livre, Amazon, Shopee ou TikTok Shop: <em>${esc(recusados[0])}</em><br>` : "") +
       (temAlgum ? `<br>Botões extras:<br>${temAlgum}` : "") +
       "<br><br>Tem mais algum? Se não, toque em <strong>pronto</strong>.",
       [{ texto: "pronto", acao: "pronto", principal: true }]);
@@ -915,16 +936,17 @@ function adicionarFotosAoRascunho(imagens) {
 
 async function criar(imagens, texto) {
   chat.etapa = "ocupado";
-  const t = digitando(imagens.length ? "lendo o print" : texto ? "montando o anúncio" : "abrindo o anúncio no Mercado Livre (leva uns segundos)");
+  const loja = chat.loja ?? lojaDoLink(chat.link) ?? LOJAS[0];
+  const t = digitando(imagens.length ? "lendo o print" : texto ? "montando o anúncio" : `abrindo o anúncio ${nomeComArtigo(loja)} (leva uns segundos)`);
   try {
-    const r = await assistenteCriar({ link: chat.link, imagens, texto });
+    const r = await assistenteCriar({ link: chat.link, loja: loja.id, imagens, texto });
     const produto = r.produto;
     const mensagem = r.campos?.mensagem ?? "";
     chat.prints = Array.isArray(r.prints) ? r.prints : [];
     pararDigitando(t);
     chat.pendentes = [];
     chat.textoPendente = "";
-    chat.rascunho = { ...produto, link_ml: chat.link, tipo: "achadinho", link_amazon: null, link_shopee: null, link_tiktok: null };
+    chat.rascunho = { ...produto, ...LINKS_VAZIOS, [loja.chave]: chat.link, tipo: "achadinho" };
     chat.feito = {};
     if (chat.rascunho.categoria && categoriaValida(chat.rascunho.categoria)) chat.rascunho.categoria = nomeOficial(chat.rascunho.categoria);
     msg("bot",
@@ -944,9 +966,8 @@ async function criar(imagens, texto) {
     chat.textoPendente = "";
     chat.feito = { manual: true };
     chat.rascunho = {
-      link_ml: chat.link, tipo: "achadinho", fotos: [...imagens], titulo: null, preco: null, preco_original: null,
-      descricao: texto && texto.length > 60 ? texto.slice(0, 1500) : null, categoria: null, tags: [],
-      link_amazon: null, link_shopee: null, link_tiktok: null, disponivel: true,
+      ...LINKS_VAZIOS, [loja.chave]: chat.link, tipo: "achadinho", fotos: [...imagens], titulo: null, preco: null, preco_original: null,
+      descricao: texto && texto.length > 60 ? texto.slice(0, 1500) : null, categoria: null, tags: [], disponivel: true,
     };
     msg("bot",
       `A IA não respondeu agora (${esc(err.message)}). Sem problema: vamos montar juntas, é rapidinho ✦`,
@@ -1035,7 +1056,9 @@ function perguntarTipo() {
 
 function perguntarOutros() {
   chat.etapa = "outros";
-  msg("bot", "<strong>Gey, esse produto tem em mais canais de venda?</strong>", [
+  const faltam = LOJAS.filter((l) => !chat.rascunho[l.chave]).map((l) => l.nome);
+  if (!faltam.length) { chat.feito.outros = true; return confirmar(); }
+  msg("bot", `<strong>Gey, esse produto tem em mais canais de venda?</strong> (${faltam.join(", ")})`, [
     { texto: "sim", acao: "outros:sim", principal: true },
     { texto: "não", acao: "outros:nao" },
   ]);
@@ -1101,7 +1124,8 @@ async function acao(a) {
   }
   if (a === "outros:sim") {
     chat.etapa = "links";
-    return msg("bot", "Cola aqui os links (<strong>Amazon</strong>, <strong>Shopee</strong> ou <strong>TikTok</strong>). Pode mandar todos de uma vez, eu separo cada um no botão certo.");
+    const faltam = LOJAS.filter((l) => !chat.rascunho[l.chave]).map((l) => `<strong>${l.nome}</strong>`);
+    return msg("bot", `Cola aqui os links (${faltam.join(", ")}). Pode mandar todos de uma vez, eu reconheço a loja e coloco cada um no botão certo.`);
   }
   if (a === "outros:nao" || a === "pronto") {
     chat.feito.outros = true;
@@ -1109,13 +1133,14 @@ async function acao(a) {
   }
   if (a === "continuar") return repetirPergunta();
   if (a === "trocar-link") {
-    const link = chat.proximoLink;
+    const link = chat.proximoLink, lojaNova = chat.proximaLoja;
     chatInicio();
     chat.link = link;
+    chat.loja = lojaNova ?? lojaDoLink(link);
     return criar([], "");
   }
   if (a === "manual") {
-    abrirRascunho({ link_ml: chat.link, tipo: "achadinho", fotos: chat.pendentes }, { origem: "manual" });
+    abrirRascunho({ ...LINKS_VAZIOS, [(chat.loja ?? lojaDoLink(chat.link) ?? LOJAS[0]).chave]: chat.link, tipo: "achadinho", fotos: chat.pendentes }, { origem: "manual" });
     return;
   }
   if (a === "editar") {
@@ -1134,6 +1159,7 @@ async function acao(a) {
     const p = chat.rascunho;
     if (!p.fotos?.length) return msg("bot", "Falta uma foto. Me manda uma aqui 📎");
     if (!p.titulo || !p.preco || !categoriaValida(p.categoria)) return proximo();
+    if (!LOJAS.some((l) => p[l.chave])) return msg("bot", "Falta o link de compra. Cola aqui o link do produto (Mercado Livre, Amazon, Shopee ou TikTok Shop).");
     chat.etapa = "ocupado";
     const t = digitando("publicando");
     try {
@@ -1142,6 +1168,7 @@ async function acao(a) {
       msg("bot", `Publicado na vitrine ✦ <a href="./" target="_blank">ver a vitrine ↗</a><br><br>Manda o próximo link quando quiser.`);
       chat.rascunho = null;
       chat.link = null;
+      chat.loja = null;
       chat.etapa = "link";
       await carregarLista();
     } catch (err) {
@@ -1243,7 +1270,7 @@ async function gerenciar(texto, imagens) {
   if (r.acao === "novo_anuncio") {
     chat.textoPendente = [chat.textoPendente, texto].filter(Boolean).join("\n");
     if (imagens.length) chat.pendentes.push(...imagens);
-    return msg("bot", "Entendi que é um anúncio novo ✓ Me manda o <strong>link do Mercado Livre</strong> dele.");
+    return msg("bot", "Entendi que é um anúncio novo ✓ Me manda o <strong>link do produto</strong> (Mercado Livre, Amazon, Shopee ou TikTok Shop).");
   }
   if (r.acao === "listar") {
     if (!alvos.length) return msg("bot", (r.mensagem ? esc(r.mensagem) + "<br>" : "") + "Não achei nenhum anúncio assim." + aviso);
@@ -1329,7 +1356,7 @@ async function aplicarEdicao(p, alt, imagens) {
   if (alt.tags_adicionar?.length) tags = [...new Set([...tags, ...alt.tags_adicionar.map((x) => x.toLowerCase().trim()).filter(Boolean)])];
   if (alt.tags_remover?.length) tags = tags.filter((x) => !alt.tags_remover.some((r) => semAcento(r) === semAcento(x)));
   if (JSON.stringify(tags) !== JSON.stringify(p.tags ?? [])) c.tags = tags;
-  for (const l of OUTRAS) {
+  for (const l of LOJAS) {
     const v = alt[l.chave];
     if (v) {
       if (!linkValido(v, l)) throw new Error(`O link informado para ${l.nome} não é da ${l.nome}.`);
@@ -1337,6 +1364,7 @@ async function aplicarEdicao(p, alt, imagens) {
     }
     if ((alt.remover_links ?? []).includes(l.id)) c[l.chave] = null;
   }
+  if (!LOJAS.some((l) => (l.chave in c ? c[l.chave] : p[l.chave]))) throw new Error("O anúncio precisa ficar com pelo menos um botão de compra.");
   if (imagens.length && alt.fotos) {
     const atuais = p.fotos ?? [];
     c.fotos = alt.fotos === "substituir" ? [...imagens] : alt.fotos === "capa" ? [...imagens, ...atuais] : [...atuais, ...imagens];

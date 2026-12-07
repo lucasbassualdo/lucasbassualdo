@@ -1,8 +1,8 @@
-import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=f38062d0fa";
+import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=04cb429038";
 import {
   LOJAS, TIPOS, CAMPANHA, lojasDoProduto, dinheiro, desconto, quando, semAcento, esc, estrelas, milhar,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=f38062d0fa";
+} from "./comum.js?v=04cb429038";
 
 const $ = (s) => document.querySelector(s);
 
@@ -243,7 +243,7 @@ function renderHome() {
         linha({ id: "semana", titulo: "Promo da semana", sub: "preço especial por 7 dias", lista: porTipo("semana"), href: "?tipo=semana" }),
         linha({ id: "descontos", titulo: "Maiores descontos", sub: "25% off ou mais", lista: descontos, href: "?ver=tudo&ordem=desconto" }),
         linha({ id: "achadinhos", titulo: "Selecionado para você", sub: "os achadinhos favoritos, sempre por aqui", lista: porTipo("achadinho"), href: "?tipo=achadinho" }),
-        linha({ id: "avaliados", titulo: "Mais bem avaliados", sub: "nota 4,5 ou mais no Mercado Livre", lista: avaliados, href: "?ver=tudo&ordem=avaliados" }),
+        linha({ id: "avaliados", titulo: "Mais bem avaliados", sub: "nota 4,5 ou mais", lista: avaliados, href: "?ver=tudo&ordem=avaliados" }),
       ].join("")
     : `<section class="secao"><p class="vazio__texto">Estamos selecionando as primeiras ofertas. Volte daqui a pouquinho.</p></section>`;
   ligarSetasTrilhos();
@@ -378,7 +378,7 @@ function abrirDetalhe(id) {
       <div class="detalhe__info">
         <p class="detalhe__trilha">${p.categoria ? `<a href="${linkCat(p.categoria)}" data-nav>${esc(p.categoria)}</a> · ` : ""}${TIPOS[p.tipo]?.nome ?? ""}</p>
         <h2>${esc(p.titulo)}</h2>
-        ${p.avaliacao_media ? `<p class="nota"><span class="estrelas">${estrelas(p.avaliacao_media)}</span> ${String(p.avaliacao_media).replace(".", ",")} <span class="nota__total">(${milhar(p.avaliacao_total ?? 0)} avaliações no Mercado Livre)</span></p>` : ""}
+        ${p.avaliacao_media ? `<p class="nota"><span class="estrelas">${estrelas(p.avaliacao_media)}</span> ${String(p.avaliacao_media).replace(".", ",")} <span class="nota__total">(${milhar(p.avaliacao_total ?? 0)} avaliações)</span></p>` : ""}
         <p class="preco preco--grande">${off ? `<s>${dinheiro(p.preco_original)}</s>` : ""}<strong>${dinheiro(p.preco)}</strong>${off ? ` <span class="off">-${off}%</span>` : ""}</p>
         <p class="visto">Preço conferido em ${quando(p.preco_atualizado_em)}. Pode mudar a qualquer momento e variar entre as lojas.</p>
         <p class="detalhe__onde">Escolha onde comprar</p>

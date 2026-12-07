@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="base.css?v=f38062d0fa">
-  <link rel="stylesheet" href="admin.css?v=f38062d0fa">
+  <link rel="stylesheet" href="base.css?v=04cb429038">
+  <link rel="stylesheet" href="admin.css?v=04cb429038">
 </head>
 <body class="painel">
   <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: nada vai para o ar de verdade. <button id="resetar-demo">recomeçar exemplos</button></div>
@@ -95,7 +95,7 @@
         <summary>tags e avaliações</summary>
         <label>tags, separadas por vírgula <input id="campo-tags" placeholder="ex.: cozinha, presente, air fryer"></label>
         <div class="p-linha2">
-          <label>nota no Mercado Livre <small>(0 a 5)</small> <input id="campo-nota" inputmode="decimal" placeholder="4,8"></label>
+          <label>nota na loja <small>(0 a 5)</small> <input id="campo-nota" inputmode="decimal" placeholder="4,8"></label>
           <label>nº de avaliações <input id="campo-avaliacoes" inputmode="numeric" placeholder="1200"></label>
         </div>
       </details>
@@ -109,17 +109,14 @@
         </div>
       </fieldset>
 
-      <fieldset class="p-grupo p-pergunta">
-        <legend>Gey, esse produto tem em mais canais de venda?</legend>
-        <div class="p-simnao">
-          <button type="button" data-outros="sim">sim</button>
-          <button type="button" data-outros="nao" class="ativo">não</button>
-        </div>
-        <div class="p-outros" id="outros" hidden>
-          <label><span class="ponto ponto--amazon"></span> Amazon <input type="url" id="link-amazon" placeholder="cole o link da Amazon (opcional)"></label>
-          <label><span class="ponto ponto--shopee"></span> Shopee <input type="url" id="link-shopee" placeholder="cole o link da Shopee (opcional)"></label>
-          <label><span class="ponto ponto--tiktok"></span> TikTok Shop <input type="url" id="link-tiktok" placeholder="cole o link do TikTok (opcional)"></label>
-          <p class="p-dica">Só aparece na vitrine o botão da loja que você preencher.</p>
+      <fieldset class="p-grupo">
+        <legend>Botões de compra <small>(cole o link de cada loja onde o produto está; só aparece o botão preenchido)</small></legend>
+        <div class="p-outros" id="outros">
+          <label><span class="ponto ponto--ml"></span> Mercado Livre <input type="url" id="link-ml" placeholder="cole o link do Mercado Livre"></label>
+          <label><span class="ponto ponto--amazon"></span> Amazon <input type="url" id="link-amazon" placeholder="cole o link da Amazon"></label>
+          <label><span class="ponto ponto--shopee"></span> Shopee <input type="url" id="link-shopee" placeholder="cole o link da Shopee"></label>
+          <label><span class="ponto ponto--tiktok"></span> TikTok Shop <input type="url" id="link-tiktok" placeholder="cole o link do TikTok Shop"></label>
+          <p class="p-dica">Colou no campo errado? Eu reconheço a loja e passo o link para o campo certo.</p>
         </div>
       </fieldset>
 
@@ -159,6 +156,6 @@
 
   <div class="p-toast" id="toast" role="status" hidden></div>
 
-  <script type="module" src="admin.js?v=f38062d0fa"></script>
+  <script type="module" src="admin.js?v=04cb429038"></script>
 </body>
 </html>

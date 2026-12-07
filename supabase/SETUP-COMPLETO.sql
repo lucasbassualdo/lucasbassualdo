@@ -159,6 +159,15 @@ create policy "admin atualiza fotos" on storage.objects
   for update to authenticated
   using (bucket_id = 'fotos' and public.eh_admin());
 
+-- ===== migrations/20261209000000_lojas.sql =====
+-- Anúncio pode começar por qualquer loja (Mercado Livre, Amazon, Shopee ou TikTok Shop):
+-- o link do Mercado Livre deixa de ser obrigatório, mas todo anúncio precisa de pelo menos um link de compra.
+alter table public.produtos alter column link_ml drop not null;
+
+alter table public.produtos drop constraint if exists produtos_um_link;
+alter table public.produtos add constraint produtos_um_link
+  check (coalesce(link_ml, link_amazon, link_shopee, link_tiktok) is not null);
+
 -- ===== conferência =====
 -- 1) Seu e-mail de login precisa estar aqui para publicar. Descomente, troque e rode:
 -- insert into public.admins (email) values ('email-da-gey@exemplo.com') on conflict do nothing;
