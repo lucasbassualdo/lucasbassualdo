@@ -1,8 +1,8 @@
-import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=17d9992b7f";
+import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=d77b8a7646";
 import {
   LOJAS, TIPOS, CAMPANHA, lojasDoProduto, dinheiro, desconto, quando, semAcento, esc, estrelas, milhar,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=17d9992b7f";
+} from "./comum.js?v=d77b8a7646";
 
 const $ = (s) => document.querySelector(s);
 
@@ -87,11 +87,11 @@ function cartao(p) {
         <span class="selo selo--${p.tipo} card__tipo">${TIPOS[p.tipo]?.nome ?? ""}</span>
       </div>
       <div class="card__corpo">
-        ${p.categoria ? `<p class="card__cat">${esc(p.categoria)}</p>` : ""}
+        <p class="card__cat">${esc(p.categoria ?? "")}</p>
         <h3 class="card__titulo">${esc(p.titulo)}</h3>
-        ${p.avaliacao_media ? `<p class="nota"><span class="estrelas" aria-hidden="true">${estrelas(p.avaliacao_media)}</span> ${String(p.avaliacao_media).replace(".", ",")} <span class="nota__total">(${milhar(p.avaliacao_total ?? 0)})</span></p>` : ""}
+        <p class="nota">${p.avaliacao_media ? `<span class="estrelas" aria-hidden="true">${estrelas(p.avaliacao_media)}</span> ${String(p.avaliacao_media).replace(".", ",")} <span class="nota__total">(${milhar(p.avaliacao_total ?? 0)})</span>` : ""}</p>
         <p class="preco">
-          ${off ? `<s>${dinheiro(p.preco_original)}</s>` : ""}
+          ${off ? `<s>${dinheiro(p.preco_original)}</s>` : `<s aria-hidden="true"></s>`}
           <strong>${dinheiro(p.preco)}</strong>
         </p>
       </div>

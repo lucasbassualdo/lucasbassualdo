@@ -113,16 +113,19 @@
 .card { background: #fff; border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; display: flex; flex-direction: column; transition: box-shadow .25s, transform .25s; min-width: 0; }
 .card:hover { box-shadow: 0 12px 28px rgba(46,26,28,.1); transform: translateY(-3px); }
 .card__abrir { text-align: left; display: flex; flex-direction: column; flex: 1; }
-.card__foto { position: relative; aspect-ratio: 1; background: var(--fundo-foto); }
-.card__foto img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.card__foto { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--fundo-foto); flex: none; }
+/* Foto sempre do mesmo tamanho, qualquer que seja a proporção original: preenche o quadro e
+   corta as sobras, mantendo o alto da foto (rosto/peça) à vista. A foto inteira aparece nos detalhes. */
+.card__foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
 .card__selos { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
 .card__tipo { position: absolute; left: 10px; bottom: 10px; }
-.card__corpo { padding: .8rem .9rem .3rem; display: flex; flex-direction: column; gap: .2rem; }
-.card__cat { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-suave); }
+.card__corpo { padding: .8rem .9rem .3rem; display: flex; flex-direction: column; gap: .2rem; flex: 1; }
+.card__cat { min-height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-suave); }
 .card__titulo { font-weight: 400; font-size: .92rem; line-height: 1.35; color: var(--texto); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.7em; }
-.nota { font-size: .78rem; color: var(--texto-suave); }
+.nota { font-size: .78rem; color: var(--texto-suave); min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nota__total { opacity: .8; }
 .preco { display: flex; flex-direction: column; margin-top: .15rem; }
+.preco s:empty::before { content: "\00a0"; } /* sem preço antigo: guarda a linha para os preços ficarem alinhados */
 .preco s { font-size: .8rem; color: var(--texto-suave); }
 .preco strong { font-size: 1.3rem; font-weight: 600; color: var(--texto); letter-spacing: -.01em; }
 .visto { font-size: .74rem; color: var(--texto-suave); }
