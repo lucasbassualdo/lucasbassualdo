@@ -259,3 +259,11 @@ details[open] > .p-cats__titulo::after { content: "▴"; }
 .p-passos { background: #fff; border-radius: 10px; padding: .7rem .9rem; display: grid; gap: .45rem; }
 .p-passos ol { padding-left: 1.2rem; display: grid; gap: .4rem; }
 .p-codigo { width: 100%; font-family: ui-monospace, monospace; font-size: .7rem; border-radius: 8px; border: 1px solid var(--linha); padding: .5rem; }
+
+/* janelinha do envio rápido */
+.p-rapido { position: fixed; inset: 0; z-index: 50; background: var(--creme-claro); display: grid; place-items: center; padding: 1.5rem; }
+.p-rapido__caixa { text-align: center; display: grid; gap: .5rem; justify-items: center; max-width: 340px; }
+.p-rapido__icone { width: 64px; height: 64px; border-radius: 50%; background: var(--bordo); color: var(--creme); display: grid; place-items: center; font-size: 1.8rem; }
+.p-rapido__titulo { font-family: var(--serif); font-size: 1.6rem; color: var(--bordo); line-height: 1.1; }
+.p-rapido__texto { font-size: .9rem; color: var(--texto-suave); }
+.p-rapido[hidden], #rapido-painel[hidden] { display: none; }

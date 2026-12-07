@@ -4,12 +4,12 @@ import {
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
   listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste,
-} from "./dados.js?v=0ee316d7d6";
+} from "./dados.js?v=8854ce9ff4";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=0ee316d7d6";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=0ee316d7d6";
+} from "./comum.js?v=8854ce9ff4";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=8854ce9ff4";
 
 const $ = (s) => document.querySelector(s);
 // De qual loja é o link (Mercado Livre, Amazon, Shopee ou TikTok Shop)?
@@ -52,16 +52,52 @@ function toast(msg) {
 }
 
 // ---------- telas ----------
+// Aberto pelo botão "Mandar pra Genally" numa janelinha: só salva na fila e fecha.
+const modoRapido = new URLSearchParams(location.search).has("rapido") && /^#coletar=/.test(location.hash);
+function rapido(icone, titulo, texto = "") {
+  $("#rapido").hidden = false;
+  $("#rapido-icone").textContent = icone;
+  $("#rapido-titulo").textContent = titulo;
+  $("#rapido-texto").textContent = texto;
+}
+function fecharRapido(titulo, texto) {
+  rapido("✓", titulo, texto);
+  setTimeout(() => {
+    window.close();
+    // se o navegador não deixar fechar, explica e oferece o painel
+    setTimeout(() => {
+      rapido("✓", titulo, "Pode fechar esta aba e voltar pra loja.");
+      $("#rapido-painel").hidden = false;
+    }, 400);
+  }, 1100);
+}
+$("#rapido-painel").addEventListener("click", () => {
+  $("#rapido").hidden = true;
+  history.replaceState(null, "", location.pathname);
+});
+
 async function iniciar() {
+  if (modoRapido) rapido("✦", "Mandando pra fila…");
   $("#aviso-demo").hidden = !modoDemo;
   const user = await sessaoAtual();
   $("#tela-login").hidden = !!user;
+  if (modoRapido && !user) {
+    $("#rapido").hidden = true;
+    $("#erro-login").textContent = "Entre uma vez neste navegador. Depois disso o botão manda direto, sem sair da loja.";
+  }
   $("#tela-painel").hidden = !user;
   $("#sair").hidden = !user || modoDemo;
   if (user) {
     chatInicio();
-    await Promise.all([carregarLista(), carregarCategorias(), carregarAfiliado()]);
-    await receberColetados();
+    if (modoRapido) {
+      // janelinha: salva primeiro (rápido) e só depois carrega o resto
+      await carregarAfiliado();
+      await receberColetados();
+      await Promise.all([carregarLista(), carregarCategorias()]);
+    } else {
+      await Promise.all([carregarLista(), carregarCategorias(), carregarAfiliado()]);
+      await receberColetados();
+    }
     montarBookmarklet();
   }
 }
@@ -172,7 +208,7 @@ $("#form-afiliado").addEventListener("submit", async (e) => {
 function lerPacote() {
   const m = location.hash.match(/^#coletar=([\w-]+)/);
   if (!m) return null;
-  history.replaceState(null, "", location.pathname + location.search);
+  history.replaceState(null, "", location.pathname);
   try {
     const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
     const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
@@ -203,19 +239,29 @@ function lerPacote() {
 }
 
 async function receberColetados() {
+  const rapidoAgora = modoRapido && !receberColetados.usado;
+  receberColetados.usado = true;
+  if (rapidoAgora) rapido("✦", "Mandando pra fila…");
   const novo = lerPacote();
   if (novo) {
     // não duplica o mesmo produto na fila
     const atual = await listarFila().catch(() => []);
-    if (atual.some((x) => x.link_original && x.link_original === novo.link_original)) toast("Esse produto já está na fila ✓");
-    else {
+    if (atual.some((x) => x.link_original && x.link_original === novo.link_original)) {
+      toast("Esse produto já está na fila ✓");
+      if (rapidoAgora) fecharRapido("Já estava na fila", novo.titulo);
+    } else {
       try {
         await adicionarFila(novo);
         toast(`“${novo.titulo.slice(0, 40)}” entrou na fila ✦`);
+        if (rapidoAgora) fecharRapido("Entrou na fila ✦", novo.titulo + (novo.link_auto ? " · link de afiliado pronto" : ""));
       } catch (err) {
         toast("Não consegui guardar na fila: " + err.message);
+        if (rapidoAgora) { rapido("!", "Não consegui guardar na fila", err.message); $("#rapido-painel").hidden = false; }
       }
     }
+  } else if (rapidoAgora) {
+    rapido("!", "Não recebi o produto", "Abra a página do produto e toque no botão de novo.");
+    $("#rapido-painel").hidden = false;
   }
   await carregarFila();
 }

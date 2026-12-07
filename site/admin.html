@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="base.css?v=0ee316d7d6">
-  <link rel="stylesheet" href="admin.css?v=0ee316d7d6">
+  <link rel="stylesheet" href="base.css?v=8854ce9ff4">
+  <link rel="stylesheet" href="admin.css?v=8854ce9ff4">
 </head>
 <body class="painel">
   <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: nada vai para o ar de verdade. <button id="resetar-demo">recomeçar exemplos</button></div>
@@ -205,8 +205,17 @@
     </section>
   </main>
 
+  <!-- envio rápido pelo botão "Mandar pra Genally": salva e fecha sozinho -->
+  <div class="p-rapido" id="rapido" hidden>
+    <div class="p-rapido__caixa">
+      <span class="p-rapido__icone" id="rapido-icone">✦</span>
+      <p class="p-rapido__titulo" id="rapido-titulo">Mandando pra fila…</p>
+      <p class="p-rapido__texto" id="rapido-texto"></p>
+      <button type="button" class="p-botao p-botao--mini" id="rapido-painel" hidden>abrir o painel</button>
+    </div>
+  </div>
   <div class="p-toast" id="toast" role="status" hidden></div>
 
-  <script type="module" src="admin.js?v=0ee316d7d6"></script>
+  <script type="module" src="admin.js?v=8854ce9ff4"></script>
 </body>
 </html>

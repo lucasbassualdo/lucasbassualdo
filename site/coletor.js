@@ -114,6 +114,8 @@
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   const pacote = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const janela = window.open(`${PAINEL}#coletar=${pacote}`, "genally-painel");
+  // Abre o painel numa janelinha que salva na fila e se fecha sozinha: a Gey continua na loja.
+  const celular = matchMedia("(pointer: coarse)").matches;
+  const janela = window.open(`${PAINEL}?rapido=1#coletar=${pacote}`, "_blank", celular ? "" : "popup,width=420,height=520,left=60,top=60");
   if (!janela) location.href = `${PAINEL}#coletar=${pacote}`;
 })();
