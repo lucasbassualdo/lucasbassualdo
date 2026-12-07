@@ -28,7 +28,7 @@
 .menu-cats a.ativo { color: var(--bordo); border-bottom-color: var(--bordo); font-weight: 600; }
 .menu-cats a.menu-cats__natal { color: var(--natal); font-weight: 700; }
 .menu-cats a.menu-cats__natal.ativo { border-bottom-color: var(--natal); }
-.menu-cats a.menu-cats__dia { font-weight: 600; }
+
 
 /* Botões genéricos */
 .botao { display: inline-block; background: var(--bordo); color: #fff; font-weight: 500; font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; padding: .95rem 1.8rem; border-radius: 999px; text-decoration: none; transition: background .15s, transform .15s; }

@@ -80,12 +80,13 @@ export function expiracaoPara(tipo) {
 // Categorias de fábrica. A lista que vale é a da tabela "categorias" (a Gey edita no painel);
 // esta só é usada enquanto a tabela não existe ou no modo demonstração.
 export const CATEGORIAS_PADRAO = [
-  ["Casa", "img/cat-casa.webp"],
-  ["Mesa", "img/cat-mesa.webp"],
+  ["Cozinha", "img/cat-casa.webp"],
+  ["Eletrodomésticos", "img/cat-eletrodomesticos.webp"],
   ["Banho", "img/cat-banho.webp"],
-  ["Saúde", "img/cat-saude.webp"],
+  ["Skin Care", "img/cat-beleza.webp"],
   ["Bem-estar", "img/cat-fitness.webp"],
-  ["Beleza", "img/cat-beleza.webp"],
+  ["Make Up", "img/cat-make-up.webp"],
+  ["Perfumaria", "img/cat-perfumaria.webp"],
   ["Acessórios", "img/cat-moda.webp"],
   ["Moda infantil", "img/cat-bebes.webp"],
   ["Moda praia", "img/cat-moda-praia.webp"],

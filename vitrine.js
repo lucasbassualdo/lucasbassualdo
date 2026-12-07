@@ -1,8 +1,8 @@
-import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=7b993d466f";
+import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=28fb978d87";
 import {
   LOJAS, TIPOS, CAMPANHA, lojasDoProduto, dinheiro, desconto, quando, semAcento, esc, estrelas, milhar,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=7b993d466f";
+} from "./comum.js?v=28fb978d87";
 
 const $ = (s) => document.querySelector(s);
 
@@ -119,7 +119,6 @@ function trilho(lista, id) {
 function renderMenu() {
   const itens = [];
   if (campanhaAtiva()) itens.push(`<a href="?tag=${CAMPANHA.tag}" data-nav class="menu-cats__natal ${estado.tag === CAMPANHA.tag ? "ativo" : ""}">✦ ${esc(CAMPANHA.nome)}</a>`);
-  itens.push(`<a href="?tipo=dia" data-nav class="menu-cats__dia ${estado.tipo === "dia" ? "ativo" : ""}">Promo do dia</a>`);
   for (const c of categorias) {
     itens.push(`<a href="${linkCat(c.nome)}" data-nav class="${semAcento(estado.cat) === semAcento(c.nome) ? "ativo" : ""}">${esc(c.nome)}</a>`);
   }
@@ -131,7 +130,7 @@ function renderMenu() {
 const SLIDES_FIXOS = [
   { img: "img/hero-moda.webp", kicker: "Curadoria Genally", titulo: "Descubra o extraordinário nas melhores escolhas.", texto: "Promoções e achadinhos selecionados para você, todos os dias.", cta: "Explorar", href: "?ver=tudo" },
   { img: "img/hero-casa.webp", kicker: "Só hoje", titulo: "Promo do dia", texto: "Ofertas que saem do ar às 23h59. Corre que é por tempo limitado.", cta: "Ver promos de hoje", href: "?tipo=dia" },
-  { img: "img/hero-beleza.webp", kicker: "Beleza", titulo: "Skincare e make com desconto", texto: "Os queridinhos de skincare e make com preço de achadinho.", cta: "Ver beleza", href: linkCat("Beleza") },
+  { img: "img/hero-beleza.webp", kicker: "Skin Care", titulo: "Skincare e make com desconto", texto: "Os queridinhos de skincare e make com preço de achadinho.", cta: "Ver skin care", href: linkCat("Skin Care") },
 ];
 
 let slideAtual = 0;

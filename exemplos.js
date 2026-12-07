@@ -9,13 +9,13 @@ const dia = 86400000;
 const fimDoDia = new Date(); fimDoDia.setHours(23, 59, 59, 0);
 
 export const EXEMPLOS = [
-  { titulo: "Air fryer 4L digital (exemplo)", categoria: "Casa", tags: ["cozinha", "eletroportáteis", "air fryer", "natal"], tipo: "dia", preco: 299.9, preco_original: 459.9, avaliacao_media: 4.8, avaliacao_total: 12873, emoji: "🍟", cor: "#F6EEDC", lojas: ["amazon", "shopee"] },
-  { titulo: "Kit 6 potes herméticos de vidro (exemplo)", categoria: "Mesa", tags: ["organização", "cozinha", "potes"], tipo: "achadinho", preco: 89.9, preco_original: 129.9, avaliacao_media: 4.7, avaliacao_total: 3410, emoji: "🫙", cor: "#EFE4CC", lojas: ["shopee", "tiktok"] },
-  { titulo: "Sérum facial vitamina C (exemplo)", categoria: "Beleza", tags: ["skincare", "rosto", "vitamina c", "natal"], tipo: "semana", preco: 49.9, preco_original: 79.9, avaliacao_media: 4.6, avaliacao_total: 980, emoji: "🧴", cor: "#F3DCD6", lojas: ["amazon", "tiktok"] },
-  { titulo: "Escova secadora 3 em 1 (exemplo)", categoria: "Beleza", tags: ["cabelo", "escova secadora", "natal"], tipo: "dia", preco: 159.9, preco_original: 249.9, avaliacao_media: 4.5, avaliacao_total: 5402, emoji: "💇‍♀️", cor: "#F6EEDC", lojas: ["amazon"] },
+  { titulo: "Air fryer 4L digital (exemplo)", categoria: "Eletrodomésticos", tags: ["cozinha", "eletroportáteis", "air fryer", "natal"], tipo: "dia", preco: 299.9, preco_original: 459.9, avaliacao_media: 4.8, avaliacao_total: 12873, emoji: "🍟", cor: "#F6EEDC", lojas: ["amazon", "shopee"] },
+  { titulo: "Kit 6 potes herméticos de vidro (exemplo)", categoria: "Cozinha", tags: ["organização", "cozinha", "potes"], tipo: "achadinho", preco: 89.9, preco_original: 129.9, avaliacao_media: 4.7, avaliacao_total: 3410, emoji: "🫙", cor: "#EFE4CC", lojas: ["shopee", "tiktok"] },
+  { titulo: "Sérum facial vitamina C (exemplo)", categoria: "Skin Care", tags: ["skincare", "rosto", "vitamina c", "natal"], tipo: "semana", preco: 49.9, preco_original: 79.9, avaliacao_media: 4.6, avaliacao_total: 980, emoji: "🧴", cor: "#F3DCD6", lojas: ["amazon", "tiktok"] },
+  { titulo: "Escova secadora 3 em 1 (exemplo)", categoria: "Eletrodomésticos", tags: ["cabelo", "escova secadora", "natal"], tipo: "dia", preco: 159.9, preco_original: 249.9, avaliacao_media: 4.5, avaliacao_total: 5402, emoji: "💇‍♀️", cor: "#F6EEDC", lojas: ["amazon"] },
   { titulo: "Mochila maternidade impermeável (exemplo)", categoria: "Moda infantil", tags: ["maternidade", "bolsa", "passeio"], tipo: "achadinho", preco: 119.9, preco_original: null, avaliacao_media: 4.9, avaliacao_total: 2210, emoji: "🎒", cor: "#E6D3BC", lojas: [] },
   { titulo: "Fone bluetooth com cancelamento de ruído (exemplo)", categoria: "Acessórios", tags: ["fone", "bluetooth", "áudio", "natal"], tipo: "semana", preco: 199.0, preco_original: 349.0, avaliacao_media: 4.4, avaliacao_total: 7650, emoji: "🎧", cor: "#E9E2D6", lojas: ["amazon", "shopee", "tiktok"] },
-  { titulo: "Organizador de maquiagem giratório (exemplo)", categoria: "Banho", tags: ["organização", "maquiagem", "banheiro"], tipo: "achadinho", preco: 45.9, preco_original: 69.9, avaliacao_media: 4.6, avaliacao_total: 1534, emoji: "💄", cor: "#F3DCD6", lojas: ["shopee"] },
+  { titulo: "Organizador de maquiagem giratório (exemplo)", categoria: "Make Up", tags: ["organização", "maquiagem", "banheiro"], tipo: "achadinho", preco: 45.9, preco_original: 69.9, avaliacao_media: 4.6, avaliacao_total: 1534, emoji: "💄", cor: "#F3DCD6", lojas: ["shopee"] },
   { titulo: "Garrafa térmica 1L inox (exemplo)", categoria: "Bem-estar", tags: ["garrafa", "térmica", "academia"], tipo: "dia", preco: 59.9, preco_original: 99.9, avaliacao_media: 4.8, avaliacao_total: 8890, emoji: "🥤", cor: "#EFE4CC", lojas: ["amazon", "tiktok"] },
 ].map((e, i) => ({
   id: `exemplo-${i + 1}`,
@@ -51,7 +51,7 @@ export function produtoDeExemploImportado(url) {
     fotos: [foto("🛍️", "#F6EEDC")],
     avaliacao_media: 4.7,
     avaliacao_total: 1200,
-    categoria: "Casa",
+    categoria: "Cozinha",
     tags: ["exemplo"],
     disponivel: true,
   };
