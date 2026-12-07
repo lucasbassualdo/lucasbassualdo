@@ -4,12 +4,12 @@ import {
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
   listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste,
-} from "./dados.js?v=b67a56db9d";
+} from "./dados.js?v=0ee316d7d6";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=b67a56db9d";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=b67a56db9d";
+} from "./comum.js?v=0ee316d7d6";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=0ee316d7d6";
 
 const $ = (s) => document.querySelector(s);
 // De qual loja é o link (Mercado Livre, Amazon, Shopee ou TikTok Shop)?
@@ -62,6 +62,7 @@ async function iniciar() {
     chatInicio();
     await Promise.all([carregarLista(), carregarCategorias(), carregarAfiliado()]);
     await receberColetados();
+    montarBookmarklet();
   }
 }
 
@@ -309,37 +310,59 @@ $("#fila-lista").addEventListener("click", async (e) => {
 });
 
 // Monta o favorito a partir de coletor.js, apontando para este painel.
+// Fica pronto assim que o painel abre: no iPhone, copiar só funciona na hora do toque (sem esperar download).
+let codigoBookmarklet = "";
 async function montarBookmarklet() {
-  if (montarBookmarklet.feito) return;
+  if (codigoBookmarklet) return;
   try {
     const fonte = await (await fetch(new URL("coletor.js", location.href), { cache: "no-cache" })).text();
     const painel = location.origin + location.pathname;
-    const limpo = fonte.replace(/^\s*\/\/.*$/gm, "").replace(/\n{2,}/g, "\n").trim();
-    const codigo = "javascript:" + encodeURIComponent(limpo.replace('"__PAINEL__"', JSON.stringify(painel)));
-    $("#bookmarklet").href = codigo;
-    montarBookmarklet.codigo = codigo;
-    montarBookmarklet.feito = true;
+    const limpo = fonte
+      .replace(/^\s*\/\/.*$/gm, "")   // comentários de linha inteira
+      .split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
+    codigoBookmarklet = "javascript:" + encodeURIComponent(limpo.replace('"__PAINEL__"', JSON.stringify(painel)));
+    $("#bookmarklet").href = codigoBookmarklet;
+    $("#codigo-bookmarklet").value = codigoBookmarklet;
   } catch (err) {
     toast("Não consegui montar o botão: " + err.message);
   }
 }
+
+const ehIphone = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const ehAndroid = /Android/i.test(navigator.userAgent);
+function ordenarPassos() {
+  const caixa = $("#instalar");
+  const ordem = ehIphone ? ["iphone", "android", "pc"] : ehAndroid ? ["android", "iphone", "pc"] : ["pc", "iphone", "android"];
+  const ref = $("#codigo-bookmarklet");
+  for (const id of ordem) caixa.insertBefore($(`#passos-${id}`), ref);
+}
+
 $("#abrir-instalar").addEventListener("click", async () => {
   $("#instalar").hidden = !$("#instalar").hidden;
-  if (!$("#instalar").hidden) await montarBookmarklet();
+  if (!$("#instalar").hidden) {
+    ordenarPassos();
+    await montarBookmarklet();
+  }
 });
 $("#bookmarklet").addEventListener("click", (e) => {
   e.preventDefault();
   toast("Arraste o botão para a barra de favoritos (no celular, use “copiar código”).");
 });
-$("#copiar-bookmarklet").addEventListener("click", async () => {
-  await montarBookmarklet();
+document.querySelectorAll("[data-copiar-bookmarklet]").forEach((b) => b.addEventListener("click", async () => {
+  if (!codigoBookmarklet) await montarBookmarklet();
   try {
-    await navigator.clipboard.writeText(montarBookmarklet.codigo);
-    toast("Código copiado ✓ Agora cole no endereço do favorito.");
+    await navigator.clipboard.writeText(codigoBookmarklet);
+    toast("Código copiado ✓ Agora siga o próximo passo.");
   } catch {
-    prompt("Copie o código abaixo:", montarBookmarklet.codigo);
+    // sem permissão de copiar: mostra o código selecionado para copiar à mão
+    const t = $("#codigo-bookmarklet");
+    t.hidden = false;
+    t.focus();
+    t.select();
+    t.setSelectionRange(0, t.value.length);
+    toast("Toque e segure no código abaixo e escolha Copiar.");
   }
-});
+}));
 
 // ---------- números em formato brasileiro ----------
 function lerNumero(txt) {

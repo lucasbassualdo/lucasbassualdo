@@ -81,14 +81,14 @@
   }
   if (loja === "amazon") {
     p.titulo = txt("#productTitle") || p.titulo;
-    p.preco = num(txt("#corePrice_feature_div .a-price .a-offscreen") || txt("#corePriceDisplay_desktop_feature_div .a-price .a-offscreen") || txt(".a-price.priceToPay .a-offscreen")) ?? p.preco;
-    p.preco_original = num(txt("#corePriceDisplay_desktop_feature_div .basisPrice .a-offscreen") || txt(".basisPrice .a-offscreen") || txt("#corePrice_feature_div .a-price.a-text-price .a-offscreen"));
+    p.preco = num(txt("#corePrice_feature_div .a-price .a-offscreen") || txt("#corePriceDisplay_desktop_feature_div .a-price .a-offscreen") || txt(".a-price.priceToPay .a-offscreen") || txt("#corePrice_mobile_feature_div .a-price .a-offscreen") || txt("#apex_offerDisplay_mobile .a-price .a-offscreen")) ?? p.preco;
+    p.preco_original = num(txt("#corePriceDisplay_desktop_feature_div .basisPrice .a-offscreen") || txt(".basisPrice .a-offscreen") || txt("#corePrice_feature_div .a-price.a-text-price .a-offscreen") || txt("#corePrice_mobile_feature_div .a-price.a-text-price .a-offscreen"));
     p.avaliacao_media = num(($("#acrPopover")?.getAttribute("title") ?? "").split(" ")[0]) ?? p.avaliacao_media;
     p.avaliacao_total = inteiro(txt("#acrCustomerReviewText")) ?? p.avaliacao_total;
-    const principal = $("#landingImage");
+    const principal = $("#landingImage") ?? $("#main-image") ?? $("img[data-a-hires]");
     let grandes = [];
     try { grandes = Object.keys(JSON.parse(principal?.getAttribute("data-a-dynamic-image") || "{}")); } catch { /* ignora */ }
-    const hires = principal?.getAttribute("data-old-hires");
+    const hires = principal?.getAttribute("data-old-hires") || principal?.getAttribute("data-a-hires");
     const miniaturas = $$("#altImages img").map((i) => i.src).filter((u) => /\/images\/I\//.test(u)).map((u) => u.replace(/\._[^/]*_\./, "._AC_SL1000_."));
     p.fotos = [...(hires ? [hires] : []), ...grandes.slice(-1), ...miniaturas, ...p.fotos];
     p.descricao = $$("#feature-bullets li span").map((s) => s.textContent.trim()).filter(Boolean).slice(0, 4).join(" ").slice(0, 1500) || p.descricao;

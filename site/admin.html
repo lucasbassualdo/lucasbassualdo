@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="base.css?v=b67a56db9d">
-  <link rel="stylesheet" href="admin.css?v=b67a56db9d">
+  <link rel="stylesheet" href="base.css?v=0ee316d7d6">
+  <link rel="stylesheet" href="admin.css?v=0ee316d7d6">
 </head>
 <body class="painel">
   <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: nada vai para o ar de verdade. <button id="resetar-demo">recomeçar exemplos</button></div>
@@ -58,9 +58,30 @@
       </form>
       <div class="p-instalar" id="instalar" hidden>
         <p><strong>Como funciona:</strong> abra o produto no site da loja (Mercado Livre, Amazon, Shopee ou TikTok Shop), toque no favorito <strong>✦ Mandar pra Genally</strong> e ele vem pra cá, com nome, preço, avaliações e fotos. Mande quantos quiser; depois é só aprovar um por um.</p>
-        <p><strong>No computador:</strong> mostre a barra de favoritos (Ctrl+Shift+B) e <strong>arraste este botão</strong> para ela:</p>
-        <p><a class="p-bookmarklet" id="bookmarklet" href="#" title="arraste para a barra de favoritos">✦ Mandar pra Genally</a></p>
-        <p><strong>No celular (Chrome):</strong> 1) toque em <button type="button" class="p-botao p-botao--leve p-botao--mini" id="copiar-bookmarklet">copiar código</button> 2) salve qualquer página nos favoritos ☆ 3) edite esse favorito: nome <em>Mandar pra Genally</em> e, no endereço, apague tudo e cole o código. 4) Na página do produto, digite <em>Mandar</em> na barra de endereço e toque no favorito.</p>
+        <div class="p-passos" id="passos-iphone">
+          <p><strong>No iPhone (Safari):</strong></p>
+          <ol>
+            <li>Toque em <button type="button" class="p-botao p-botao--mini" data-copiar-bookmarklet>copiar código</button></li>
+            <li>Ainda nesta página, toque em <strong>Compartilhar</strong> (o quadrado com a setinha ⬆︎) e em <strong>Adicionar Favorito</strong>. Troque o nome para <em>Mandar pra Genally</em> e toque em <strong>Salvar</strong>.</li>
+            <li>Toque no ícone de <strong>livro</strong> (Favoritos), depois em <strong>Editar</strong>, e toque no favorito <em>Mandar pra Genally</em>.</li>
+            <li>No campo do endereço, <strong>apague tudo</strong>, toque e segure, escolha <strong>Colar</strong> e toque em <strong>OK</strong> e depois em <strong>OK</strong> de novo.</li>
+          </ol>
+          <p><strong>Pra usar:</strong> abra o produto <strong>no Safari</strong> (se abrir o app da loja, volte, segure o link e escolha “Abrir no Safari”), toque no ícone de livro e em <em>Mandar pra Genally</em>.</p>
+        </div>
+        <div class="p-passos" id="passos-android">
+          <p><strong>No Android (Chrome):</strong></p>
+          <ol>
+            <li>Toque em <button type="button" class="p-botao p-botao--mini" data-copiar-bookmarklet>copiar código</button></li>
+            <li>Toque em ⋮ e na estrela ☆ para salvar esta página nos favoritos. Toque em <strong>Editar</strong>.</li>
+            <li>Nome: <em>Mandar pra Genally</em>. No endereço (URL), apague tudo e cole o código. Salve.</li>
+          </ol>
+          <p><strong>Pra usar:</strong> na página do produto, digite <em>Mandar</em> na barra de endereço e toque no favorito <em>Mandar pra Genally</em>.</p>
+        </div>
+        <div class="p-passos" id="passos-pc">
+          <p><strong>No computador:</strong> mostre a barra de favoritos (Ctrl+Shift+B; no Mac, Cmd+Shift+B) e <strong>arraste este botão</strong> para ela:</p>
+          <p><a class="p-bookmarklet" id="bookmarklet" href="#" title="arraste para a barra de favoritos">✦ Mandar pra Genally</a></p>
+        </div>
+        <textarea class="p-codigo" id="codigo-bookmarklet" readonly rows="3" hidden aria-label="código do botão"></textarea>
         <p class="p-dica">O botão lê só a página que você abriu, no seu navegador. O link que ele traz é o link normal da loja: troque pelo seu <strong>link de afiliado</strong> antes de publicar.</p>
       </div>
       <ul class="p-fila__lista" id="fila-lista"></ul>
@@ -186,6 +207,6 @@
 
   <div class="p-toast" id="toast" role="status" hidden></div>
 
-  <script type="module" src="admin.js?v=b67a56db9d"></script>
+  <script type="module" src="admin.js?v=0ee316d7d6"></script>
 </body>
 </html>

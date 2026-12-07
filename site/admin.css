@@ -256,3 +256,6 @@ details[open] > .p-cats__titulo::after { content: "▴"; }
 .p-fila__botoes { display: flex; gap: .4rem; flex-wrap: wrap; }
 #form-afiliado .p-campo { display: grid; gap: .3rem; }
 #form-afiliado input { width: 100%; }
+.p-passos { background: #fff; border-radius: 10px; padding: .7rem .9rem; display: grid; gap: .45rem; }
+.p-passos ol { padding-left: 1.2rem; display: grid; gap: .4rem; }
+.p-codigo { width: 100%; font-family: ui-monospace, monospace; font-size: .7rem; border-radius: 8px; border: 1px solid var(--linha); padding: .5rem; }
