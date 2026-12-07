@@ -1,14 +1,14 @@
 import {
   modoDemo, resetarDemo, sessaoAtual, entrar, sair,
-  listarTodos, importarDoMercadoLivre, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
+  listarTodos, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
-} from "./dados.js?v=712d878128";
+} from "./dados.js?v=bb5ec660cc";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=712d878128";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=712d878128";
+} from "./comum.js?v=bb5ec660cc";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=bb5ec660cc";
 
 const $ = (s) => document.querySelector(s);
 const OUTRAS = LOJAS.filter((l) => l.id !== "ml");
@@ -818,7 +818,7 @@ async function responder(texto, imagens) {
 
 function pedirPrint() {
   chat.etapa = "link";
-  msg("bot", "Link anotado ✓ Dessa vez o Mercado Livre não me deixou abrir esse anúncio, então me manda o <strong>print do anúncio</strong> 📎 (com nome e preço aparecendo).<br><br>Sem print? Manda uma <strong>foto do produto</strong> e escreve (ou fala no 🎤) o <strong>nome e o preço</strong>, por exemplo: “Vestido midi de linho, R$ 89,90”.");
+  msg("bot", "Link anotado ✓ Esse anúncio não abriu pra mim, então me manda o <strong>print do anúncio</strong> 📎 (com nome e preço aparecendo).<br><br>Sem print? Manda uma <strong>foto do produto</strong> e escreve (ou fala no 🎤) o <strong>nome e o preço</strong>, por exemplo: “Vestido midi de linho, R$ 89,90”.");
 }
 
 function adicionarFotosAoRascunho(imagens) {
@@ -827,25 +827,11 @@ function adicionarFotosAoRascunho(imagens) {
 
 async function criar(imagens, texto) {
   chat.etapa = "ocupado";
-  const t = digitando(imagens.length || texto ? "lendo o anúncio" : "abrindo o anúncio no Mercado Livre (leva uns segundos)");
+  const t = digitando(imagens.length ? "lendo o print" : texto ? "montando o anúncio" : "abrindo o anúncio no Mercado Livre (leva uns segundos)");
   try {
-    let produto, mensagem = "", faltando = [];
-    try {
-      const r = await assistenteCriar({ link: chat.link, imagens, texto });
-      produto = r.produto;
-      mensagem = r.campos?.mensagem ?? "";
-      faltando = r.campos?.faltando ?? [];
-    } catch (errIA) {
-      // Sem IA: tenta só o Mercado Livre
-      if (modoDemo) throw errIA;
-      try {
-        produto = await importarDoMercadoLivre(chat.link);
-        produto.fotos = [...(produto.fotos ?? []), ...imagens];
-        mensagem = "Puxei os dados do Mercado Livre.";
-      } catch {
-        throw errIA;
-      }
-    }
+    const r = await assistenteCriar({ link: chat.link, imagens, texto });
+    const produto = r.produto;
+    const mensagem = r.campos?.mensagem ?? "";
     pararDigitando(t);
     chat.pendentes = [];
     chat.textoPendente = "";
@@ -853,8 +839,7 @@ async function criar(imagens, texto) {
     chat.feito = {};
     if (chat.rascunho.categoria && categoriaValida(chat.rascunho.categoria)) chat.rascunho.categoria = nomeOficial(chat.rascunho.categoria);
     msg("bot",
-      `${esc(mensagem || "Montei o anúncio:")}` + cartaoPrevia(chat.rascunho) +
-      (faltando.length ? `<p class="chat__falta">Faltou: ${faltando.map(esc).join(", ")}</p>` : ""));
+      `${esc(mensagem || "Montei o anúncio ✦")}` + cartaoPrevia(chat.rascunho));
     proximo();
   } catch (err) {
     pararDigitando(t);
@@ -875,7 +860,7 @@ async function criar(imagens, texto) {
       link_amazon: null, link_shopee: null, link_tiktok: null, disponivel: true,
     };
     msg("bot",
-      `Não consegui ler o anúncio sozinho (${esc(err.message)}). Sem problema: vamos montar juntas, é rapidinho ✦`,
+      `A IA não respondeu agora (${esc(err.message)}). Sem problema: vamos montar juntas, é rapidinho ✦`,
       [{ texto: "prefiro o formulário", acao: "editar" }]);
     proximo();
   }

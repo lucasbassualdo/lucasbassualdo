@@ -239,8 +239,9 @@ const MODELO = "claude-opus-5-5";
 const SISTEMA = `Você é o assistente do painel da Gey, que divulga ofertas (links de afiliado) numa vitrine de achadinhos.
 Sua tarefa é montar um anúncio a partir do link do Mercado Livre, das imagens (prints do anúncio ou fotos do produto) e do texto que ela mandar.
 
-Lendo o link:
-- Quando as ferramentas web_fetch e web_search estiverem disponíveis, abra o anúncio com web_fetch (o endereço final do anúncio, se vier; senão o link dela) e leia título, preço atual, preço anterior (riscado), nota, número de avaliações, descrição e as fotos do produto.
+De onde vêm os dados:
+- O link do Mercado Livre serve sempre para o botão de compra. Quando a Gey mandou print, foto ou texto, ESSA é a fonte: monte o anúncio por eles e não tente abrir o link.
+- Só quando ela mandou apenas o link, e as ferramentas web_fetch e web_search estiverem disponíveis, abra o anúncio com web_fetch (o endereço final do anúncio, se vier; senão o link dela) e leia título, preço atual, preço anterior (riscado), nota, número de avaliações, descrição e as fotos do produto.
 - Se a página não abrir (erro, bloqueio ou tela de verificação/login), tente UMA busca com web_search usando o nome do produto que aparece no endereço (ou o código MLB) para descobrir o título. Preço vindo de busca pode estar desatualizado: não use; deixe preco null e cite "preço" em "faltando".
 - fotos_link: endereços completos (https) das fotos do produto que aparecem na página do anúncio (normalmente em http2.mlstatic.com), da principal para as outras, no máximo 8. Nunca monte nem adivinhe endereços. Se não leu a página, lista vazia.
 - lido_do_link: true só se você conseguiu ler a página do anúncio.
@@ -255,7 +256,9 @@ Regras:
 - Categoria: a mensagem sempre traz a lista "Categorias da vitrine". Escolha exatamente uma delas, escrita igual à lista. Nunca crie categoria nova; se nenhuma servir, use null e cite "categoria" em "faltando".
 - Tags: 3 a 6 palavras-chave em minúsculas que alguém digitaria na busca. Se for um bom presente ou item para as festas de fim de ano, inclua a tag "natal".
 - imagens_produto: índices (começando em 0) das imagens enviadas que são FOTOS DO PRODUTO. Prints da página inteira, com textos e botões, não contam.
-- mensagem: uma frase curta e simpática para a Gey dizendo o que você encontrou e, se faltar algo, o que ela precisa mandar.`;
+- mensagem: uma frase curta e simpática dizendo o que você montou e de onde (ex.: "Montei o anúncio pelo seu print ✦" ou "Abri o anúncio e montei tudo ✦").
+  Seja coerente com o que aconteceu: não peça nada (o painel pergunta o que faltar, um item por vez), não repita a lista do que falta,
+  não explique limitações e nunca diga que não conseguiu abrir ou ler o link quando ela mandou print, foto ou texto: ela já sabe que o link é só para o botão.`;
 
 const FERRAMENTA = {
   name: "anuncio",
@@ -531,7 +534,8 @@ Deno.serve(async (req: Request) => {
       console.warn("ML indisponível:", String(e));
     }
     // 2) Sem a API, o Claude abre o anúncio com as ferramentas web dele.
-    const lerPeloClaude = !ml;
+    const temMaterial = imagens.length > 0 || Boolean(String(corpo.texto ?? "").trim());
+    const lerPeloClaude = !ml && !temMaterial;
     const destino = lerPeloClaude ? await enderecoFinal(link) : link;
 
     const conteudo: Anthropic.Beta.Messages.BetaContentBlockParam[] = [
@@ -547,6 +551,7 @@ Deno.serve(async (req: Request) => {
           `Link do Mercado Livre: ${link}\n` +
           (lerPeloClaude && destino !== link ? `Endereço final do anúncio: ${destino}\n` : "") +
           `Imagens enviadas: ${imagens.length}\n` +
+          (temMaterial ? "Fonte dos dados: o material que a Gey mandou (não abra o link).\n" : "") +
           `Dados do Mercado Livre: ${ml ? JSON.stringify({ ...ml, fotos: `${ml.fotos.length} fotos` }) : "indisponíveis"}\n` +
           `Categorias da vitrine (escolha exatamente uma destas): ${categorias.join(", ") || "nenhuma ainda"}\n` +
           `Texto da Gey: ${String(corpo.texto ?? "").slice(0, 2000) || "(nenhum)"}`,
@@ -557,7 +562,7 @@ Deno.serve(async (req: Request) => {
       .filter((u) => typeof u === "string" && /^https:\/\/([\w-]+\.)*mlstatic\.com\/\S+\.(jpe?g|webp|png)(\?\S*)?$/i.test(u))
       .slice(0, 8);
     // Só o link e nada foi lido: aí sim pede o print.
-    if (!imagens.length && !ml && !String(corpo.texto ?? "").trim() && !campos.lido_do_link && !campos.titulo) {
+    if (!temMaterial && !ml && !campos.lido_do_link && !campos.titulo) {
       return resposta({ erro: "Não consegui abrir esse anúncio sozinho: me manda o print do anúncio, ou uma foto com o nome e o preço." }, 422);
     }
     campos.categoria = categoriaDaLista(campos.categoria, categorias) ?? categoriaDaLista(ml?.categoria, categorias);
