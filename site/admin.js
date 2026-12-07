@@ -3,12 +3,12 @@ import {
   listarTodos, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
-} from "./dados.js?v=bb5ec660cc";
+} from "./dados.js?v=a0331d1d82";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=bb5ec660cc";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=bb5ec660cc";
+} from "./comum.js?v=a0331d1d82";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=a0331d1d82";
 
 const $ = (s) => document.querySelector(s);
 const OUTRAS = LOJAS.filter((l) => l.id !== "ml");
@@ -591,7 +591,7 @@ function cartaoPrevia(p, { comBotoes = false } = {}) {
 
 function chatInicio() {
   pararDeOuvir();
-  Object.assign(chat, { etapa: "link", link: null, rascunho: null, pendentes: [], textoPendente: "", anexos: [], feito: {} });
+  Object.assign(chat, { etapa: "link", link: null, rascunho: null, prints: [], pendentes: [], textoPendente: "", anexos: [], feito: {} });
   renderAnexos();
   $("#chat-mensagens").innerHTML = "";
   $("#erro-link").textContent = "";
@@ -832,6 +832,7 @@ async function criar(imagens, texto) {
     const r = await assistenteCriar({ link: chat.link, imagens, texto });
     const produto = r.produto;
     const mensagem = r.campos?.mensagem ?? "";
+    chat.prints = Array.isArray(r.prints) ? r.prints : [];
     pararDigitando(t);
     chat.pendentes = [];
     chat.textoPendente = "";
@@ -880,7 +881,13 @@ function proximo() {
   }
   if (!r.fotos?.length) {
     chat.etapa = "revisao";
-    return msg("bot", "Me manda uma <strong>foto do produto</strong> (ou o print do anúncio) aqui no chat 📎");
+    if (chat.prints?.length) {
+      return msg("bot",
+        "Peguei as informações do print ✓ Mas ele é a página inteira do anúncio (com textos e botões) e não fica bonito como foto na vitrine.<br><br>" +
+        "Você tem uma <strong>foto do produto</strong>, ou um <strong>print só do produto</strong> (recortado, sem textos)? Manda aqui 📎",
+        [{ texto: "usar o print mesmo", acao: "usar-print" }]);
+    }
+    return msg("bot", "Me manda uma <strong>foto do produto</strong> aqui no chat 📎 (ou um print só do produto, recortado).");
   }
   if (!chat.feito.tipo) return perguntarTipo();
   if (!categoriaValida(r.categoria)) return perguntarCategoria();
@@ -969,6 +976,12 @@ function repetirPergunta() {
 async function acao(a) {
   if (a.startsWith("g-")) return acaoGestao(a);
   if (!chat.rascunho && !["novo", "manual"].includes(a)) return;
+  if (a === "usar-print") {
+    chat.rascunho.fotos = [...(chat.prints ?? [])];
+    chat.prints = [];
+    msg("bot", "Combinado: vou usar o print como foto. Se depois conseguir uma foto do produto, é só mandar aqui ou trocar no formulário.");
+    return proximo();
+  }
   if (a.startsWith("tipo:")) {
     chat.rascunho.tipo = a.slice(5);
     chat.feito.tipo = true;

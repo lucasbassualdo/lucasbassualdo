@@ -1,7 +1,7 @@
 // Camada de dados: Supabase quando configurado, senão localStorage com exemplos.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=bb5ec660cc";
-import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=bb5ec660cc";
-import { CATEGORIAS_PADRAO } from "./comum.js?v=bb5ec660cc";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=a0331d1d82";
+import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=a0331d1d82";
+import { CATEGORIAS_PADRAO } from "./comum.js?v=a0331d1d82";
 
 export const modoDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY;
 
@@ -229,7 +229,9 @@ export async function assistenteCriar({ link, imagens, texto }) {
     await new Promise((r) => setTimeout(r, 1200));
     const base = produtoDeExemploImportado(link);
     return {
-      produto: { ...base, titulo: "Vestido longo de babado (demonstração)", fotos: imagens.length ? imagens : base.fotos },
+      // Na demonstração, imagem anexada conta como print do anúncio (só informação), igual à IA de verdade.
+      produto: { ...base, titulo: "Vestido longo de babado (demonstração)", fotos: imagens.length ? [] : base.fotos },
+      prints: imagens,
       campos: {
         mensagem: "Modo demonstração: inventei dados de exemplo. Com o Supabase e a IA ligados, eu leio o link e o print de verdade.",
         faltando: [],

@@ -255,7 +255,8 @@ Regras:
 - Descrição: 2 a 4 frases simples, em português do Brasil, dizendo o que é e por que vale a pena. Sem exageros e sem promessas que o anúncio não faz.
 - Categoria: a mensagem sempre traz a lista "Categorias da vitrine". Escolha exatamente uma delas, escrita igual à lista. Nunca crie categoria nova; se nenhuma servir, use null e cite "categoria" em "faltando".
 - Tags: 3 a 6 palavras-chave em minúsculas que alguém digitaria na busca. Se for um bom presente ou item para as festas de fim de ano, inclua a tag "natal".
-- imagens_produto: índices (começando em 0) das imagens enviadas que são FOTOS DO PRODUTO. Prints da página inteira, com textos e botões, não contam.
+- Prints servem para tirar as INFORMAÇÕES do produto (nome, preço, preço antes, avaliações, características). Eles não viram foto do anúncio.
+- imagens_produto: índices (começando em 0) das imagens enviadas que servem como FOTO DO PRODUTO na vitrine: foto do produto, ou print recortado em que o produto ocupa quase tudo, sem textos, preços, botões ou barras do app. Print da página do anúncio (cheio de informações) nunca entra aqui. Na dúvida, não inclua.
 - mensagem: uma frase curta e simpática dizendo o que você montou e de onde (ex.: "Montei o anúncio pelo seu print ✦" ou "Abri o anúncio e montei tudo ✦").
   Seja coerente com o que aconteceu: não peça nada (o painel pergunta o que faltar, um item por vez), não repita a lista do que falta,
   não explique limitações e nunca diga que não conseguiu abrir ou ler o link quando ela mandou print, foto ou texto: ela já sabe que o link é só para o botão.`;
@@ -569,7 +570,8 @@ Deno.serve(async (req: Request) => {
     if (!campos.categoria && !campos.faltando.includes("categoria")) campos.faltando.push("categoria");
     const fotosProduto = campos.imagens_produto.filter((i) => i >= 0 && i < imagens.length).map((i) => imagens[i]);
     const fotos = [...new Set([...(ml?.fotos ?? []), ...fotosLink, ...fotosProduto])];
-    if (!fotos.length) fotos.push(...imagens); // só prints: usa o print até ela mandar uma foto
+    // Prints cheios de informação não viram foto: o painel pergunta se ela tem foto do produto (e só usa o print se ela quiser).
+    const prints = imagens.filter((u) => !fotosProduto.includes(u));
 
     return resposta({
       campos,
@@ -586,6 +588,7 @@ Deno.serve(async (req: Request) => {
         fotos,
         disponivel: ml?.disponivel ?? true,
       },
+      prints,
       fonte: ml ? "mercado_livre+ia" : campos.lido_do_link ? "link+ia" : "ia",
       lido_do_link: Boolean(ml) || campos.lido_do_link,
     });
