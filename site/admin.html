@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="base.css?v=04cb429038">
-  <link rel="stylesheet" href="admin.css?v=04cb429038">
+  <link rel="stylesheet" href="base.css?v=b67a56db9d">
+  <link rel="stylesheet" href="admin.css?v=b67a56db9d">
 </head>
 <body class="painel">
   <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: nada vai para o ar de verdade. <button id="resetar-demo">recomeçar exemplos</button></div>
@@ -36,6 +36,36 @@
   </section>
 
   <main id="tela-painel" hidden>
+    <!-- FILA: produtos enviados pelo botão "Mandar pra Genally" -->
+    <section class="p-cartao p-fila" id="fila">
+      <div class="p-fila__cabeca">
+        <h2>Esperando aprovação <span id="fila-n"></span></h2>
+        <span class="p-fila__botoes">
+          <button type="button" class="p-fila__instalar-btn" id="abrir-afiliado">seus códigos de afiliado</button>
+          <button type="button" class="p-fila__instalar-btn" id="abrir-instalar">botão “Mandar pra Genally”</button>
+        </span>
+      </div>
+      <p class="p-aviso" id="aviso-fila-local" hidden>A fila está guardada só neste navegador. Para ver a fila em qualquer aparelho, rode uma vez no Supabase o arquivo <code>supabase/SETUP-COMPLETO.sql</code> (SQL Editor &gt; New query &gt; colar &gt; Run).</p>
+      <form class="p-instalar" id="form-afiliado" hidden>
+        <p><strong>Link de afiliado automático.</strong> Com os seus códigos, o painel transforma o link normal da loja no seu link de afiliado sozinho (no botão “Mandar pra Genally” e no chat). Faça isso uma vez só.</p>
+        <label class="p-campo">Amazon: seu ID de rastreamento <small>(Associados &gt; “ID de rastreamento”, ex.: genally-20)</small>
+          <input id="af-amazon" placeholder="ex.: genally-20" autocomplete="off"></label>
+        <label class="p-campo">Mercado Livre: cole um link seu de afiliado <small>(gere qualquer link no portal de afiliados, abra no navegador e copie o endereço inteiro que aparecer, com “matt_word”)</small>
+          <input id="af-ml" placeholder="https://www.mercadolivre.com.br/...?matt_word=...&matt_tool=..." autocomplete="off"></label>
+        <p class="p-dica" id="af-ml-lido"></p>
+        <p class="p-dica">Shopee e TikTok Shop ainda não dá pra gerar sozinho: cole o link de afiliado na fila antes de aprovar.</p>
+        <p><button class="p-botao p-botao--mini" type="submit">salvar códigos</button></p>
+      </form>
+      <div class="p-instalar" id="instalar" hidden>
+        <p><strong>Como funciona:</strong> abra o produto no site da loja (Mercado Livre, Amazon, Shopee ou TikTok Shop), toque no favorito <strong>✦ Mandar pra Genally</strong> e ele vem pra cá, com nome, preço, avaliações e fotos. Mande quantos quiser; depois é só aprovar um por um.</p>
+        <p><strong>No computador:</strong> mostre a barra de favoritos (Ctrl+Shift+B) e <strong>arraste este botão</strong> para ela:</p>
+        <p><a class="p-bookmarklet" id="bookmarklet" href="#" title="arraste para a barra de favoritos">✦ Mandar pra Genally</a></p>
+        <p><strong>No celular (Chrome):</strong> 1) toque em <button type="button" class="p-botao p-botao--leve p-botao--mini" id="copiar-bookmarklet">copiar código</button> 2) salve qualquer página nos favoritos ☆ 3) edite esse favorito: nome <em>Mandar pra Genally</em> e, no endereço, apague tudo e cole o código. 4) Na página do produto, digite <em>Mandar</em> na barra de endereço e toque no favorito.</p>
+        <p class="p-dica">O botão lê só a página que você abriu, no seu navegador. O link que ele traz é o link normal da loja: troque pelo seu <strong>link de afiliado</strong> antes de publicar.</p>
+      </div>
+      <ul class="p-fila__lista" id="fila-lista"></ul>
+    </section>
+
     <!-- ASSISTENTE (chat) -->
     <section class="p-cartao p-chat" id="passo-link">
       <div class="chat__topo">
@@ -51,7 +81,7 @@
       <form class="chat__entrada" id="chat-form">
         <button type="button" class="chat__clipe" id="chat-clipe" aria-label="Anexar foto ou print">📎</button>
         <input type="file" id="chat-arquivo" accept="image/*" multiple hidden>
-        <textarea id="chat-texto" rows="1" placeholder="Cole o link do Mercado Livre, anexe um print…" aria-label="Mensagem"></textarea>
+        <textarea id="chat-texto" rows="1" placeholder="Cole o link do produto, anexe um print…" aria-label="Mensagem"></textarea>
         <button type="button" class="chat__mic" id="chat-mic" aria-label="Falar em vez de digitar" hidden>🎤</button>
         <button type="submit" class="chat__enviar" aria-label="Enviar">➤</button>
       </form>
@@ -156,6 +186,6 @@
 
   <div class="p-toast" id="toast" role="status" hidden></div>
 
-  <script type="module" src="admin.js?v=04cb429038"></script>
+  <script type="module" src="admin.js?v=b67a56db9d"></script>
 </body>
 </html>

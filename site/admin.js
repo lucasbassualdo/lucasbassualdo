@@ -3,12 +3,13 @@ import {
   listarTodos, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
-} from "./dados.js?v=04cb429038";
+  listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste,
+} from "./dados.js?v=b67a56db9d";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=04cb429038";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=04cb429038";
+} from "./comum.js?v=b67a56db9d";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "./gestor.js?v=b67a56db9d";
 
 const $ = (s) => document.querySelector(s);
 // De qual loja é o link (Mercado Livre, Amazon, Shopee ou TikTok Shop)?
@@ -59,7 +60,8 @@ async function iniciar() {
   $("#sair").hidden = !user || modoDemo;
   if (user) {
     chatInicio();
-    await Promise.all([carregarLista(), carregarCategorias()]);
+    await Promise.all([carregarLista(), carregarCategorias(), carregarAfiliado()]);
+    await receberColetados();
   }
 }
 
@@ -83,6 +85,260 @@ $("#sair").addEventListener("click", async () => {
 $("#resetar-demo").addEventListener("click", () => {
   resetarDemo();
   location.reload();
+});
+
+// ---------- fila: produtos do botão "Mandar pra Genally" ----------
+let fila = [];
+
+// O link parece de afiliado? true / false / null (não dá pra saber)
+function ehAfiliado(link, lojaId) {
+  if (!link) return false;
+  if (lojaId === "ml") return /meli\.la\/|mercadoli(vre|bre)\.com(\.br)?\/sec\/|[?&]matt_(word|tool)=/i.test(link);
+  if (lojaId === "amazon") return /amzn\.to\/|(^|\/\/)a\.co\/|[?&]tag=[\w-]+/i.test(link);
+  if (lojaId === "shopee") return /s\.shopee\.com\.br\/|shp\.ee\/|[?&](af_[a-z_]+|utm_source=an_)/i.test(link);
+  return null;
+}
+
+// ---------- link de afiliado automático (Amazon: tag; Mercado Livre: matt_word/matt_tool) ----------
+let afiliado = { amazon_tag: "", ml_word: "", ml_tool: "" };
+async function carregarAfiliado() {
+  try { afiliado = { ...afiliado, ...((await lerAjuste("afiliados")) ?? {}) }; } catch { /* sem ajustes ainda */ }
+}
+// Devolve o link de afiliado montado com os códigos da Gey, ou null se não der.
+function linkAfiliado(link, lojaId) {
+  let u;
+  try { u = new URL(link); } catch { return null; }
+  if (ehAfiliado(link, lojaId)) return link;
+  if (lojaId === "amazon" && afiliado.amazon_tag) {
+    const asin = u.pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/i)?.[1];
+    if (asin) return `https://${u.hostname}/dp/${asin.toUpperCase()}?tag=${encodeURIComponent(afiliado.amazon_tag)}`;
+    u.searchParams.set("tag", afiliado.amazon_tag);
+    return u.toString();
+  }
+  if (lojaId === "ml" && afiliado.ml_word && afiliado.ml_tool) {
+    u.hash = "";
+    u.searchParams.set("matt_word", afiliado.ml_word);
+    u.searchParams.set("matt_tool", afiliado.ml_tool);
+    return u.toString();
+  }
+  return null;
+}
+function lerCodigosML(texto) {
+  try {
+    const u = new URL(texto.trim());
+    return { ml_word: u.searchParams.get("matt_word") ?? "", ml_tool: u.searchParams.get("matt_tool") ?? "" };
+  } catch {
+    return { ml_word: "", ml_tool: "" };
+  }
+}
+$("#abrir-afiliado").addEventListener("click", () => {
+  const f = $("#form-afiliado");
+  f.hidden = !f.hidden;
+  $("#af-amazon").value = afiliado.amazon_tag;
+  $("#af-ml").value = "";
+  $("#af-ml-lido").textContent = afiliado.ml_word ? `Mercado Livre configurado ✓ (matt_word ${afiliado.ml_word}, matt_tool ${afiliado.ml_tool})` : "";
+});
+$("#af-ml").addEventListener("input", () => {
+  const c = lerCodigosML($("#af-ml").value);
+  $("#af-ml-lido").textContent = !$("#af-ml").value.trim() ? ""
+    : c.ml_word && c.ml_tool ? `Achei: matt_word ${c.ml_word}, matt_tool ${c.ml_tool} ✓`
+    : /meli\.la/.test($("#af-ml").value) ? "Esse é o link curto (meli.la). Abra ele no navegador e copie o endereço longo que aparecer."
+    : "Não achei matt_word e matt_tool nesse link.";
+});
+$("#form-afiliado").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const tag = $("#af-amazon").value.trim().replace(/^tag=/, "");
+  if (tag && !/^[\w-]{3,40}$/.test(tag)) return toast("O ID de rastreamento da Amazon parece estranho (ex.: genally-20).");
+  const ml = $("#af-ml").value.trim() ? lerCodigosML($("#af-ml").value) : { ml_word: afiliado.ml_word, ml_tool: afiliado.ml_tool };
+  if ($("#af-ml").value.trim() && !(ml.ml_word && ml.ml_tool)) return toast("No link do Mercado Livre faltam matt_word e matt_tool.");
+  afiliado = { amazon_tag: tag, ...ml };
+  try {
+    await salvarAjuste("afiliados", afiliado);
+    $("#form-afiliado").hidden = true;
+    toast("Códigos salvos ✦ Os próximos links já viram link de afiliado.");
+    // converte o que já está na fila
+    for (const f of fila) {
+      const novo = f.link && linkAfiliado(f.link, f.loja);
+      if (novo && novo !== f.link) { f.link = novo; f.link_auto = true; await atualizarFila(f.id, f).catch(() => {}); }
+    }
+    renderFila();
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
+// Lê o pacote que o favorito mandou no endereço (#coletar=...) e põe na fila.
+function lerPacote() {
+  const m = location.hash.match(/^#coletar=([\w-]+)/);
+  if (!m) return null;
+  history.replaceState(null, "", location.pathname + location.search);
+  try {
+    const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    const loja = LOJAS.find((l) => l.id === d.loja);
+    if (!loja || typeof d.titulo !== "string" || !d.titulo.trim()) return null;
+    const n = (v) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+    const pacote = {
+      loja: loja.id,
+      link: typeof d.link === "string" && /^https:\/\//.test(d.link) ? d.link.slice(0, 2000) : null,
+      link_original: typeof d.link === "string" ? d.link.slice(0, 2000) : null,
+      titulo: d.titulo.trim().slice(0, 160),
+      descricao: typeof d.descricao === "string" ? d.descricao.trim().slice(0, 1500) || null : null,
+      preco: n(d.preco),
+      preco_original: n(d.preco_original),
+      avaliacao_media: n(d.avaliacao_media) && d.avaliacao_media <= 5 ? d.avaliacao_media : null,
+      avaliacao_total: n(d.avaliacao_total) ? Math.round(d.avaliacao_total) : null,
+      fotos: (Array.isArray(d.fotos) ? d.fotos : []).filter((u) => typeof u === "string" && /^https:\/\//.test(u)).slice(0, 8),
+      trilha: (Array.isArray(d.trilha) ? d.trilha : []).filter((t) => typeof t === "string").slice(0, 6),
+      recebido_em: new Date().toISOString(),
+    };
+    const af = pacote.link && linkAfiliado(pacote.link, pacote.loja);
+    if (af && af !== pacote.link) { pacote.link = af; pacote.link_auto = true; }
+    return pacote;
+  } catch {
+    return null;
+  }
+}
+
+async function receberColetados() {
+  const novo = lerPacote();
+  if (novo) {
+    // não duplica o mesmo produto na fila
+    const atual = await listarFila().catch(() => []);
+    if (atual.some((x) => x.link_original && x.link_original === novo.link_original)) toast("Esse produto já está na fila ✓");
+    else {
+      try {
+        await adicionarFila(novo);
+        toast(`“${novo.titulo.slice(0, 40)}” entrou na fila ✦`);
+      } catch (err) {
+        toast("Não consegui guardar na fila: " + err.message);
+      }
+    }
+  }
+  await carregarFila();
+}
+
+window.addEventListener("hashchange", () => {
+  if (/^#coletar=/.test(location.hash) && !$("#tela-painel").hidden) receberColetados();
+});
+
+async function carregarFila() {
+  try {
+    fila = await listarFila();
+  } catch (err) {
+    fila = [];
+    $("#fila-lista").innerHTML = `<li class="p-erro">Não consegui carregar a fila: ${esc(err.message)}</li>`;
+  }
+  renderFila();
+}
+
+function renderFila() {
+  $("#aviso-fila-local").hidden = !(filaLocal && !modoDemo);
+  $("#fila-n").textContent = fila.length ? `(${fila.length})` : "";
+  $("#fila").classList.toggle("p-fila--vazia", !fila.length);
+  $("#fila-lista").innerHTML = fila.length
+    ? fila.map((f) => {
+        const loja = LOJAS.find((l) => l.id === f.loja) ?? LOJAS[0];
+        const af = ehAfiliado(f.link, loja.id);
+        return `
+        <li class="p-fila__item" data-fila="${esc(f.id)}">
+          <img src="${esc(f.fotos?.[0] ?? "")}" alt="">
+          <div class="p-fila__info">
+            <p class="p-item__titulo">${esc(f.titulo)}</p>
+            <p class="p-item__meta"><span class="ponto ponto--${loja.id}"></span> ${esc(loja.nome)} · ${f.preco ? dinheiro(f.preco) : "sem preço"}${f.preco_original ? ` <s>${dinheiro(f.preco_original)}</s>` : ""} · ${f.fotos?.length ?? 0} foto(s)</p>
+            <label class="p-fila__link">
+              <span>link do botão “${esc(loja.botao)}” <small class="${af === false ? "p-fila__alerta" : af ? "p-fila__ok" : ""}">${af === false ? "⚠ link normal: cole o seu link de afiliado" : af ? (f.link_auto ? "✓ link de afiliado gerado com seus códigos" : "✓ link de afiliado") : "confira se é o seu link de afiliado"}</small></span>
+              <input type="url" value="${esc(f.link ?? "")}" data-fila-link="${esc(f.id)}" placeholder="cole aqui o seu link de afiliado">
+            </label>
+          </div>
+          <div class="p-fila__acoes">
+            <button type="button" class="p-botao p-botao--mini" data-fila-acao="revisar">revisar e publicar</button>
+            <button type="button" class="p-botao p-botao--leve p-botao--mini" data-fila-acao="descartar">descartar</button>
+          </div>
+        </li>`;
+      }).join("")
+    : `<li class="p-dica">Nada esperando. Use o botão <strong>✦ Mandar pra Genally</strong> na página do produto para mandar produtos pra cá.</li>`;
+}
+
+// Troca do link (afiliado) direto na fila: salva ao sair do campo.
+$("#fila-lista").addEventListener("change", async (e) => {
+  const campo = e.target.closest("[data-fila-link]");
+  if (!campo) return;
+  const f = fila.find((x) => x.id === campo.dataset.filaLink);
+  const v = campo.value.trim();
+  const loja = LOJAS.find((l) => l.id === f.loja);
+  const outra = v ? lojaDoLink(v) : null;
+  if (v && !outra) return toast("Esse link não é de nenhuma das lojas. Confira e cole de novo.");
+  if (outra && outra.id !== loja.id) {
+    if (!confirm(`Esse link é ${nomeComArtigo(outra)}, e o produto veio ${nomeComArtigo(loja)}. Trocar o botão para ${outra.nome}?`)) return renderFila();
+    f.loja = outra.id;
+  }
+  f.link = v ? linkAfiliado(v, f.loja) ?? v : null;
+  f.link_auto = Boolean(v) && f.link !== v;
+  try {
+    await atualizarFila(f.id, f);
+    toast("Link salvo ✓");
+  } catch (err) {
+    toast(err.message);
+  }
+  renderFila();
+});
+
+$("#fila-lista").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-fila-acao]");
+  if (!b) return;
+  const f = fila.find((x) => x.id === b.closest("[data-fila]").dataset.fila);
+  if (!f) return;
+  if (b.dataset.filaAcao === "descartar") {
+    if (!confirm(`Tirar “${f.titulo}” da fila?`)) return;
+    await removerFila(f.id).catch((err) => toast(err.message));
+    return carregarFila();
+  }
+  // revisar: abre o formulário já preenchido
+  const loja = LOJAS.find((l) => l.id === f.loja) ?? LOJAS[0];
+  const texto = semAcento(`${(f.trilha ?? []).join(" ")} ${f.titulo}`);
+  const sugerida = nomesCategorias().find((c) => texto.includes(semAcento(c))) ?? null;
+  abrirRascunho({
+    ...LINKS_VAZIOS, [loja.chave]: f.link,
+    titulo: f.titulo, descricao: f.descricao, preco: f.preco, preco_original: f.preco_original,
+    avaliacao_media: f.avaliacao_media, avaliacao_total: f.avaliacao_total,
+    fotos: f.fotos ?? [], categoria: sugerida, tags: [], tipo: "achadinho", disponivel: true, ativo: true,
+    _filaId: f.id,
+  }, { origem: "fila" });
+});
+
+// Monta o favorito a partir de coletor.js, apontando para este painel.
+async function montarBookmarklet() {
+  if (montarBookmarklet.feito) return;
+  try {
+    const fonte = await (await fetch(new URL("coletor.js", location.href), { cache: "no-cache" })).text();
+    const painel = location.origin + location.pathname;
+    const limpo = fonte.replace(/^\s*\/\/.*$/gm, "").replace(/\n{2,}/g, "\n").trim();
+    const codigo = "javascript:" + encodeURIComponent(limpo.replace('"__PAINEL__"', JSON.stringify(painel)));
+    $("#bookmarklet").href = codigo;
+    montarBookmarklet.codigo = codigo;
+    montarBookmarklet.feito = true;
+  } catch (err) {
+    toast("Não consegui montar o botão: " + err.message);
+  }
+}
+$("#abrir-instalar").addEventListener("click", async () => {
+  $("#instalar").hidden = !$("#instalar").hidden;
+  if (!$("#instalar").hidden) await montarBookmarklet();
+});
+$("#bookmarklet").addEventListener("click", (e) => {
+  e.preventDefault();
+  toast("Arraste o botão para a barra de favoritos (no celular, use “copiar código”).");
+});
+$("#copiar-bookmarklet").addEventListener("click", async () => {
+  await montarBookmarklet();
+  try {
+    await navigator.clipboard.writeText(montarBookmarklet.codigo);
+    toast("Código copiado ✓ Agora cole no endereço do favorito.");
+  } catch {
+    prompt("Copie o código abaixo:", montarBookmarklet.codigo);
+  }
 });
 
 // ---------- números em formato brasileiro ----------
@@ -176,7 +432,8 @@ function abrirRascunho(p, { editando = false, origem = "ml", motivo = "" } = {})
   aviso.hidden = editando;
   aviso.className = "p-aviso" + (origem === "falhou" ? " p-aviso--erro" : "");
   aviso.textContent =
-    origem === "ml" ? "Confira os dados e ajuste o que quiser."
+    origem === "fila" ? "Veio do botão “Mandar pra Genally”. Confira os dados, escolha a categoria e cole o seu link de afiliado no botão da loja."
+    : origem === "ml" ? "Confira os dados e ajuste o que quiser."
     : origem === "falhou" ? `Não consegui puxar os dados automaticamente (${motivo}). Sem problema: anexe as fotos ou um print e preencha abaixo.`
     : "Anexe as fotos ou um print e preencha abaixo.";
 
@@ -193,6 +450,7 @@ function abrirRascunho(p, { editando = false, origem = "ml", motivo = "" } = {})
     const campo = $(`#link-${l.id}`);
     campo.value = p[l.chave] ?? "";
     campo.classList.remove("invalido");
+    campo.classList.toggle("p-link-alerta", Boolean(p[l.chave]) && ehAfiliado(p[l.chave], l.id) === false);
   }
   catEscolhida = p.categoria ? (categoriaValida(p.categoria) ? nomeOficial(p.categoria) : p.categoria) : "";
   $("#form-cat-rapida").hidden = true;
@@ -255,6 +513,12 @@ $("#form-cat-rapida").addEventListener("submit", async (e) => {
   }
 });
 
+document.querySelectorAll(".p-outros input[type=url]").forEach((campo) =>
+  campo.addEventListener("input", () => {
+    const l = LOJAS.find((x) => campo.id === `link-${x.id}`);
+    campo.classList.toggle("p-link-alerta", Boolean(campo.value.trim()) && ehAfiliado(campo.value.trim(), l.id) === false);
+  }),
+);
 // Colou o link na loja errada? Move sozinho para o campo da loja certa.
 document.querySelectorAll(".p-outros input[type=url]").forEach((campo) =>
   campo.addEventListener("change", () => {
@@ -302,6 +566,11 @@ $("#publicar").addEventListener("click", async () => {
     $("#erro-publicar").textContent = "Cole pelo menos um link de compra (Mercado Livre, Amazon, Shopee ou TikTok Shop).";
     return;
   }
+  const normais = LOJAS.filter((l) => links[l.chave] && ehAfiliado(links[l.chave], l.id) === false).map((l) => l.nome);
+  if (normais.length && !confirm(`O link ${normais.join(" e ")} parece ser o link normal da loja, não o seu link de afiliado (sem ele você não ganha comissão).\n\nPublicar assim mesmo?`)) {
+    $("#erro-publicar").textContent = `Cole o seu link de afiliado em: ${normais.join(", ")}.`;
+    return;
+  }
 
   const tipo = document.querySelector('input[name="tipo"]:checked').value;
   const titulo = $("#campo-titulo").value.trim();
@@ -346,8 +615,9 @@ $("#publicar").addEventListener("click", async () => {
   try {
     await salvarProduto(produto);
     toast(produto.id ? "Alterações salvas ✦" : "Publicado na vitrine ✦");
+    if (produto._filaId) await removerFila(produto._filaId).catch(() => {});
     fecharRascunho();
-    await carregarLista();
+    await Promise.all([carregarLista(), carregarFila()]);
   } catch (err) {
     $("#erro-publicar").textContent = err.message;
   } finally {
@@ -820,7 +1090,7 @@ async function responder(texto, imagens) {
   }
   // Anúncio em andamento + link de outra loja: vira mais um botão (sem perguntar).
   if (linkML && chat.rascunho && !chat.rascunho[linkLoja.loja.chave]) {
-    chat.rascunho[linkLoja.loja.chave] = linkML;
+    chat.rascunho[linkLoja.loja.chave] = linkAfiliado(linkML, linkLoja.loja.id) ?? linkML;
     msg("bot", `Botão <strong>“${esc(linkLoja.loja.botao)}”</strong> adicionado ✓`);
     if (!texto.replace(linkML, "").trim() && !imagens.length) return repetirPergunta();
   }
@@ -946,7 +1216,7 @@ async function criar(imagens, texto) {
     pararDigitando(t);
     chat.pendentes = [];
     chat.textoPendente = "";
-    chat.rascunho = { ...produto, ...LINKS_VAZIOS, [loja.chave]: chat.link, tipo: "achadinho" };
+    chat.rascunho = { ...produto, ...LINKS_VAZIOS, [loja.chave]: linkAfiliado(chat.link, loja.id) ?? chat.link, tipo: "achadinho" };
     chat.feito = {};
     if (chat.rascunho.categoria && categoriaValida(chat.rascunho.categoria)) chat.rascunho.categoria = nomeOficial(chat.rascunho.categoria);
     msg("bot",

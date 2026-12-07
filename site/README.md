@@ -18,3 +18,10 @@ arquivo novo com antigo depois de uma atualização. Depois de mudar qualquer ar
     python3 ferramentas/versionar.py
 
 A versão é um hash do conteúdo: muda sozinha quando algo muda, e rodar de novo sem mudanças não altera nada.
+
+## Botão “Mandar pra Genally” (bookmarklet) e fila de aprovação
+
+- `coletor.js` roda na página do produto que a Gey abriu (Mercado Livre, Amazon, Shopee ou TikTok Shop), lê título, preço, preço antes, avaliações, fotos e trilha de categorias e abre o painel com `#coletar=...`.
+- O painel guarda na **fila** (tabela `fila`; sem a tabela, fica no navegador) e a Gey aprova um por um em “Esperando aprovação”, com o link do botão editável.
+- **Link de afiliado automático**: em “seus códigos de afiliado” a Gey salva o ID de rastreamento da Amazon (`tag`) e os códigos do Mercado Livre (`matt_word`/`matt_tool`, lidos de um link dela). O painel monta o link de afiliado sozinho (tabela `ajustes`). Shopee e TikTok: colar o link de afiliado.
+- O favorito é montado pelo painel a partir de `coletor.js` (botão “botão Mandar pra Genally”).

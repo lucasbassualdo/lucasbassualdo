@@ -1,7 +1,7 @@
 // Camada de dados: Supabase quando configurado, senão localStorage com exemplos.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=04cb429038";
-import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=04cb429038";
-import { CATEGORIAS_PADRAO } from "./comum.js?v=04cb429038";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=b67a56db9d";
+import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=b67a56db9d";
+import { CATEGORIAS_PADRAO } from "./comum.js?v=b67a56db9d";
 
 export const modoDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY;
 
@@ -104,7 +104,7 @@ export async function salvarProduto(p) {
     return;
   }
   const cliente = await sb();
-  const { id, _busca, created_at, ...campos } = p;
+  const { id, _busca, _filaId, created_at, ...campos } = p;
   const q = id
     ? cliente.from("produtos").update(campos).eq("id", id)
     : cliente.from("produtos").insert({ ...campos, preco_atualizado_em: new Date().toISOString() });
@@ -353,4 +353,75 @@ export async function reordenarCategorias(lista) {
     const { error } = await cliente.from("categorias").update({ ordem: (i + 1) * 10 }).eq("id", c.id);
     if (error) throw new Error(error.message);
   }
+}
+
+// ---------- fila: produtos enviados pelo botão "Mandar pra Genally", esperando aprovação ----------
+const CHAVE_FILA = "genally-fila-v1";
+export let filaLocal = modoDemo; // true quando a tabela "fila" ainda não existe: guarda neste navegador
+const lerFilaLocal = () => JSON.parse(localStorage.getItem(CHAVE_FILA) || "[]");
+const gravarFilaLocal = (l) => localStorage.setItem(CHAVE_FILA, JSON.stringify(l));
+const semTabela = (error) => error && (error.code === "42P01" || error.code === "PGRST205" || /relation .*(fila|ajustes)|(fila|ajustes).*schema cache/i.test(error.message));
+
+export async function listarFila() {
+  if (!filaLocal) {
+    const { data, error } = await (await sb()).from("fila").select("*").order("created_at");
+    if (!error) return data.map((r) => ({ id: r.id, ...r.dados }));
+    if (!semTabela(error)) throw new Error(error.message);
+    console.warn("Tabela fila indisponível, guardando neste navegador:", error.message);
+    filaLocal = true;
+  }
+  return lerFilaLocal();
+}
+
+export async function adicionarFila(dados) {
+  if (!filaLocal) {
+    const { error } = await (await sb()).from("fila").insert({ dados });
+    if (!error) return;
+    if (!semTabela(error)) throw new Error(error.message);
+    filaLocal = true;
+  }
+  gravarFilaLocal([...lerFilaLocal(), { id: crypto.randomUUID(), ...dados }]);
+}
+
+export async function atualizarFila(id, dados) {
+  const { id: _, ...limpo } = dados;
+  if (!filaLocal) {
+    const { error } = await (await sb()).from("fila").update({ dados: limpo }).eq("id", id);
+    if (error) throw new Error(error.message);
+    return;
+  }
+  gravarFilaLocal(lerFilaLocal().map((x) => (x.id === id ? { id, ...limpo } : x)));
+}
+
+export async function removerFila(id) {
+  if (!filaLocal) {
+    const { error } = await (await sb()).from("fila").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return;
+  }
+  gravarFilaLocal(lerFilaLocal().filter((x) => x.id !== id));
+}
+
+// ---------- ajustes (códigos de afiliado) ----------
+const CHAVE_AJUSTES = "genally-ajustes-v1";
+export let ajustesLocais = modoDemo;
+export async function lerAjuste(chave) {
+  if (!ajustesLocais) {
+    const { data, error } = await (await sb()).from("ajustes").select("valor").eq("chave", chave).maybeSingle();
+    if (!error) return data?.valor ?? null;
+    if (!semTabela(error) && !/ajustes/.test(error.message)) throw new Error(error.message);
+    ajustesLocais = true;
+  }
+  return JSON.parse(localStorage.getItem(CHAVE_AJUSTES) || "{}")[chave] ?? null;
+}
+export async function salvarAjuste(chave, valor) {
+  if (!ajustesLocais) {
+    const { error } = await (await sb()).from("ajustes").upsert({ chave, valor, atualizado_em: new Date().toISOString() });
+    if (!error) return;
+    if (!semTabela(error) && !/ajustes/.test(error.message)) throw new Error(error.message);
+    ajustesLocais = true;
+  }
+  const tudo = JSON.parse(localStorage.getItem(CHAVE_AJUSTES) || "{}");
+  tudo[chave] = valor;
+  localStorage.setItem(CHAVE_AJUSTES, JSON.stringify(tudo));
 }

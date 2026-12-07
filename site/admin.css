@@ -226,3 +226,33 @@ details[open] > .p-cats__titulo::after { content: "▴"; }
 /* categoria direto na lista "Na vitrine" */
 .p-item__cat { font: inherit; font-size: .78rem; color: var(--bordo); border: 1px solid var(--linha); border-radius: 999px; padding: .1rem .5rem; background: #fff; max-width: 180px; }
 .p-item__cat--vazia { border-color: var(--bordo); background: var(--blush); font-weight: 600; }
+
+/* fila do botão "Mandar pra Genally" */
+.p-fila__cabeca { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.p-fila__cabeca h2 span { font-family: var(--sans); font-size: .9rem; color: var(--rose); }
+.p-fila__instalar-btn { font-size: .8rem; color: var(--bordo); border: 1px solid var(--linha); border-radius: 999px; padding: .35rem .8rem; background: #fff; }
+.p-fila__instalar-btn:hover { border-color: var(--bordo); }
+.p-fila--vazia .p-fila__lista .p-dica { margin-top: .6rem; }
+.p-instalar { background: var(--creme-claro); border-radius: 12px; padding: 1rem 1.1rem; margin-top: .8rem; display: grid; gap: .55rem; font-size: .88rem; }
+.p-bookmarklet { display: inline-block; background: var(--bordo); color: var(--creme); text-decoration: none; font-weight: 600; padding: .55rem 1.1rem; border-radius: 999px; cursor: grab; box-shadow: var(--sombra); }
+.p-botao--mini { padding: .4rem .8rem; font-size: .8rem; border-radius: 9px; }
+.p-fila__lista { list-style: none; margin-top: .6rem; }
+.p-fila__item { display: grid; grid-template-columns: 64px 1fr auto; gap: .8rem; align-items: start; padding: .8rem 0; border-top: 1px solid var(--linha); }
+.p-fila__item > img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; background: var(--fundo-foto); }
+.p-fila__info { min-width: 0; display: grid; gap: .3rem; }
+.p-fila__info s { color: var(--texto-suave); }
+.p-fila__link { display: grid; gap: .25rem; font-size: .76rem; color: var(--texto-suave); }
+.p-fila__link small { font-size: .74rem; }
+.p-fila__alerta { color: #B3261E; font-weight: 600; }
+.p-fila__ok { color: var(--verde); font-weight: 600; }
+.p-cartao .p-fila__link input { width: 100%; font-size: .82rem; padding: .45rem .6rem; }
+.p-fila__acoes { display: grid; gap: .35rem; }
+.p-cartao input.p-link-alerta { border-color: #B3261E; background: #FFF4F2; }
+@media (max-width: 640px) {
+  .p-fila__item { grid-template-columns: 52px 1fr; }
+  .p-fila__item > img { width: 52px; height: 52px; }
+  .p-fila__acoes { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+}
+.p-fila__botoes { display: flex; gap: .4rem; flex-wrap: wrap; }
+#form-afiliado .p-campo { display: grid; gap: .3rem; }
+#form-afiliado input { width: 100%; }
