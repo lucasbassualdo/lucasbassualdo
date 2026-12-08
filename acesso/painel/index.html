@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../base.css?v=667f08f655">
-  <link rel="stylesheet" href="admin.css?v=667f08f655">
+  <link rel="stylesheet" href="../../base.css?v=1c66140411">
+  <link rel="stylesheet" href="admin.css?v=1c66140411">
 </head>
 <body class="painel">
   <div class="aviso-demo" id="aviso-demo" hidden>Modo demonstração: nada vai para o ar de verdade. <button id="resetar-demo">recomeçar exemplos</button></div>
@@ -18,6 +18,7 @@
   <header class="p-topo">
     <a class="v-marca" href="../../">Genally <span>painel</span></a>
     <div class="p-topo__acoes">
+      <a href="dash/" id="link-dash" hidden>dash</a>
       <a href="../../" target="_blank">ver vitrine ↗</a>
       <button id="sair" hidden>sair</button>
     </div>
@@ -36,6 +37,9 @@
   </section>
 
   <main id="tela-painel" hidden>
+    <!-- MINI DASH: números de hoje e da semana (o relatório completo fica em dash/) -->
+    <section class="p-mini-dash" id="mini-dash" aria-label="Números da loja" hidden></section>
+
     <!-- FILA: produtos enviados pelo botão "Mandar pra Genally" -->
     <section class="p-cartao p-fila" id="fila">
       <div class="p-fila__cabeca">
@@ -217,6 +221,6 @@
   </div>
   <div class="p-toast" id="toast" role="status" hidden></div>
 
-  <script type="module" src="admin.js?v=667f08f655"></script>
+  <script type="module" src="admin.js?v=1c66140411"></script>
 </body>
 </html>

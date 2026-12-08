@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dash · Genally</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="../../../img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../base.css?v=1c66140411">
+  <link rel="stylesheet" href="../admin.css?v=1c66140411">
+  <link rel="stylesheet" href="dash.css?v=1c66140411">
+</head>
+<body class="painel">
+  <header class="p-topo">
+    <a class="v-marca" href="../">Genally <span>dash</span></a>
+    <div class="p-topo__acoes">
+      <a href="../">← painel</a>
+      <a href="../../../" target="_blank">ver vitrine ↗</a>
+    </div>
+  </header>
+
+  <main class="d-pagina">
+    <p class="d-aviso" id="d-exemplo" hidden>Modo demonstração: estes números são <strong>de exemplo</strong>. Com o Supabase conectado, aparecem as visitas de verdade.</p>
+
+    <section class="p-cartao d-cartao" id="d-sem-login" hidden>
+      <h1>Entre no painel primeiro</h1>
+      <p>O Dash mostra os números da loja só para quem está logada.</p>
+      <p><a class="p-botao" href="../">ir para o painel</a></p>
+    </section>
+
+    <section class="p-cartao d-cartao" id="d-setup" hidden>
+      <h1>Falta ligar as métricas ✦</h1>
+      <p>Para a loja começar a contar visitas e cliques, rode uma vez no Supabase o arquivo <code>supabase/migrations/20261212000000_metricas.sql</code> (ou o <code>SETUP-COMPLETO.sql</code>): <strong>SQL Editor › New query › colar › Run</strong>.</p>
+      <p>A partir daí, cada visita na vitrine já entra aqui.</p>
+    </section>
+
+    <p class="d-erro" id="d-erro" role="alert" hidden></p>
+
+    <div id="d-conteudo" hidden>
+      <!-- Resumo fixo: hoje, semana, mês -->
+      <section class="d-cartao d-resumo" aria-labelledby="t-resumo">
+        <div class="d-cabeca">
+          <h1 id="t-resumo">Como a loja está indo</h1>
+          <p class="d-sub" id="d-atualizado"></p>
+        </div>
+        <div class="d-tabela" role="table" aria-label="Resumo de hoje, desta semana e deste mês">
+          <div class="d-linha d-linha--cabeca" role="row"><span role="columnheader"></span><span role="columnheader">Hoje</span><span role="columnheader">Esta semana</span><span role="columnheader">Este mês</span></div>
+          <div id="d-resumo-linhas"></div>
+        </div>
+        <p class="d-nota">Visitantes = pessoas diferentes · Acessos = páginas abertas · Cliques nas lojas = vezes que alguém foi comprar no Mercado Livre, Amazon, Shopee ou TikTok. A semana começa na segunda.</p>
+      </section>
+
+      <!-- Período: vale para tudo daqui pra baixo -->
+      <div class="d-filtro" role="group" aria-label="Período dos gráficos">
+        <span>Período:</span>
+        <button type="button" data-dias="7" aria-pressed="false">7 dias</button>
+        <button type="button" data-dias="30" aria-pressed="true">30 dias</button>
+        <button type="button" data-dias="90" aria-pressed="false">90 dias</button>
+      </div>
+
+      <div id="d-periodo">
+        <section class="d-cartao">
+          <div class="d-cabeca"><h2>Visitantes por dia</h2><p class="d-sub" id="d-total-visitantes"></p></div>
+          <div class="d-grafico" id="g-visitantes"></div>
+        </section>
+        <section class="d-cartao">
+          <div class="d-cabeca"><h2>Cliques nas lojas por dia</h2><p class="d-sub" id="d-total-cliques"></p></div>
+          <div class="d-grafico" id="g-cliques"></div>
+          <details class="d-numeros">
+            <summary>ver os números dia a dia</summary>
+            <div class="d-numeros__rolo"><table id="d-tabela-dias"><thead><tr><th>Dia</th><th>Visitantes</th><th>Acessos</th><th>Produtos abertos</th><th>Cliques</th></tr></thead><tbody></tbody></table></div>
+          </details>
+        </section>
+
+        <section class="d-cartao">
+          <div class="d-cabeca"><h2>Produtos mais clicados</h2><p class="d-sub">cliques nos botões das lojas</p></div>
+          <ol class="d-barras" id="d-produtos"></ol>
+        </section>
+
+        <div class="d-duas">
+          <section class="d-cartao">
+            <div class="d-cabeca"><h2>Cliques por loja</h2></div>
+            <ol class="d-barras" id="d-lojas"></ol>
+          </section>
+          <section class="d-cartao">
+            <div class="d-cabeca"><h2>De onde vêm as visitas</h2><p class="d-sub">visitantes por origem</p></div>
+            <ol class="d-barras" id="d-origens"></ol>
+            <p class="d-dica">Dica: no link da bio, use <code>genally.com.br/?origem=instagram</code>; nos grupos, <code>?origem=whatsapp</code>. Assim fica certinho de onde veio cada visita.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="dash.js?v=1c66140411"></script>
+</body>
+</html>

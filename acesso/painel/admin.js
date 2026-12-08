@@ -3,13 +3,12 @@ import {
   listarTodos, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
-  listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste,
-} from "../../dados.js?v=667f08f655";
+  listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste, lerDash, faltaSetupMetricas } from "../../dados.js?v=1c66140411";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "../../comum.js?v=667f08f655";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "../../gestor.js?v=667f08f655";
+} from "../../comum.js?v=1c66140411";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "../../gestor.js?v=1c66140411";
 
 const $ = (s) => document.querySelector(s);
 // De qual loja é o link (Mercado Livre, Amazon, Shopee ou TikTok Shop)?
@@ -79,6 +78,23 @@ $("#rapido-painel").addEventListener("click", () => {
   history.replaceState(null, "", location.pathname);
 });
 
+// Mini dash no topo: números de hoje e da semana, com botão para o relatório completo
+async function carregarMiniDash() {
+  const caixa = $("#mini-dash");
+  const botao = `<a class="p-botao p-mini-dash__dash" href="dash/">📊 Dash <span aria-hidden="true">→</span></a>`;
+  try {
+    const r = (await lerDash(1)).resumo;
+    const n = (v) => Number(v || 0).toLocaleString("pt-BR");
+    const bloco = (rotulo, x) => `<div class="p-mini-dash__bloco"><span class="p-mini-dash__rotulo">${rotulo}</span>
+      <div class="p-mini-dash__nums"><span><strong>${n(x.visitantes)}</strong>visitantes</span><span><strong>${n(x.acessos)}</strong>acessos</span><span><strong>${n(x.cliques)}</strong>cliques nas lojas</span></div></div>`;
+    caixa.innerHTML = bloco("Hoje", r.hoje) + `<span class="p-mini-dash__sep"></span>` + bloco("Esta semana", r.semana) + botao;
+  } catch (e) {
+    console.warn("mini dash:", e);
+    caixa.innerHTML = `<p class="p-mini-dash__aviso">${faltaSetupMetricas(e) ? "Ligue as métricas da loja para ver visitas e cliques aqui." : "Não consegui carregar os números agora."}</p>` + botao;
+  }
+  caixa.hidden = false;
+}
+
 async function iniciar() {
   if (modoRapido) rapido("✦", "Mandando pra fila…");
   $("#aviso-demo").hidden = !modoDemo;
@@ -90,8 +106,10 @@ async function iniciar() {
   }
   $("#tela-painel").hidden = !user;
   $("#sair").hidden = !user || modoDemo;
+  $("#link-dash").hidden = !user;
   if (user) {
     chatInicio();
+    if (!modoRapido) carregarMiniDash();
     if (modoRapido) {
       // janelinha: salva primeiro (rápido) e só depois carrega o resto
       await carregarAfiliado();

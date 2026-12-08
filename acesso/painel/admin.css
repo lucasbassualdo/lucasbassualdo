@@ -270,3 +270,18 @@ details[open] > .p-cats__titulo::after { content: "▴"; }
 .p-item__alerta { font-size: .78rem; font-weight: 600; color: #B3261E; }
 #aviso-links small { display: block; margin-top: .4rem; }
 .p-aviso__acoes { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+
+/* Mini dash no topo do painel */
+.p-mini-dash { margin: 1.4rem auto 0; background: #fff; border-radius: 20px; box-shadow: var(--sombra); padding: 1rem 1.2rem; display: flex; align-items: center; gap: .8rem 1.4rem; flex-wrap: wrap; }
+.p-mini-dash__bloco { display: grid; gap: .1rem; min-width: 0; }
+.p-mini-dash__rotulo { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--texto-suave); font-weight: 600; }
+.p-mini-dash__nums { display: flex; gap: 1rem; flex-wrap: wrap; }
+.p-mini-dash__nums span { font-size: .82rem; color: var(--texto-suave); }
+.p-mini-dash__nums strong { display: block; font-size: 1.35rem; font-weight: 600; color: var(--texto); line-height: 1.1; }
+.p-mini-dash__sep { width: 1px; align-self: stretch; background: var(--linha); }
+.p-mini-dash__dash { margin-left: auto; text-decoration: none; display: inline-flex; align-items: center; gap: .4rem; }
+.p-mini-dash__aviso { font-size: .85rem; color: var(--texto-suave); flex: 1; min-width: 200px; }
+
+@media (max-width: 800px) { .p-mini-dash { margin: 1rem .8rem 0; } }
+@media (max-width: 640px) { .p-mini-dash__sep { display: none; } .p-mini-dash__dash { margin-left: 0; width: 100%; justify-content: center; } }
+.p-mini-dash { max-width: 760px; }

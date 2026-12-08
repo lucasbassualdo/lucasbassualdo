@@ -28,3 +28,12 @@ A versão é um hash do conteúdo: muda sozinha quando algo muda, e rodar de nov
 - O painel guarda na **fila** (tabela `fila`; sem a tabela, fica no navegador) e a Gey aprova um por um em “Esperando aprovação”, com o link do botão editável.
 - **Link de afiliado automático**: em “seus códigos de afiliado” a Gey salva o ID de rastreamento da Amazon (`tag`) e os códigos do Mercado Livre (`matt_word`/`matt_tool`, lidos de um link dela). O painel monta o link de afiliado sozinho (tabela `ajustes`). Shopee e TikTok: colar o link de afiliado.
 - O favorito é montado pelo painel a partir de `coletor.js` (botão “botão Mandar pra Genally”).
+
+## Métricas e Dash
+
+- A vitrine registra três tipos de evento na tabela `eventos` (via `metricas.js`): **visita** (página aberta), **produto** (abriu o detalhe) e **clique** (foi para a loja, com qual loja e qual produto).
+- Nada pessoal é guardado: só um código aleatório por navegador (para contar pessoas diferentes) e a origem da visita (`?utm_source=`/`?origem=` no link, app onde abriu ou site anterior).
+- Visitas da Gey logada no painel, no mesmo navegador, não entram na conta.
+- O painel mostra os números de hoje e da semana no topo; o botão **Dash** abre `acesso/painel/dash/` com hoje / semana / mês, gráficos por dia (7, 30 ou 90 dias), produtos mais clicados, cliques por loja e origem das visitas.
+- Para ligar: rodar uma vez `supabase/migrations/20261212000000_metricas.sql` (já incluído no `SETUP-COMPLETO.sql`). Só a admin consegue ler os eventos e chamar `painel_dash`.
+- Links com origem: `genally.com.br/?origem=instagram`, `?origem=whatsapp`, `?origem=tiktok`.

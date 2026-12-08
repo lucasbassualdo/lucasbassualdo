@@ -1,4 +1,4 @@
-import { LP } from "./config.js?v=667f08f655";
+import { LP } from "./config.js?v=1c66140411";
 
 const $$ = (s) => [...document.querySelectorAll(s)];
 const real = (v) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });

@@ -1,8 +1,9 @@
-import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=667f08f655";
+import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=1c66140411";
+import { registrar } from "./metricas.js?v=1c66140411";
 import {
   LOJAS, TIPOS, CAMPANHA, lojasDoProduto, dinheiro, desconto, quando, semAcento, esc, estrelas, milhar,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=667f08f655";
+} from "./comum.js?v=1c66140411";
 
 const $ = (s) => document.querySelector(s);
 
@@ -103,7 +104,7 @@ function cartao(p) {
 }
 
 function botaoLoja(p, l) {
-  return `<a class="comprar comprar--${l.id}" href="${esc(p[l.chave])}" target="_blank" rel="nofollow sponsored noopener">${l.botao}</a>`;
+  return `<a class="comprar comprar--${l.id}" data-produto="${esc(p.id)}" data-loja="${l.id}" href="${esc(p[l.chave])}" target="_blank" rel="nofollow sponsored noopener">${l.botao}</a>`;
 }
 
 function trilho(lista, id) {
@@ -365,6 +366,7 @@ function navegar(href) {
 function abrirDetalhe(id) {
   const p = produtos.find((x) => x.id === id);
   if (!p) return;
+  registrar("produto", { produto_id: p.id });
   const off = desconto(p);
   const d = $("#detalhe");
   d.innerHTML = `
@@ -418,6 +420,7 @@ function ligar() {
   document.addEventListener("click", (e) => {
     const alvo = e.target.closest("button, a");
     if (!alvo) return;
+    if (alvo.matches("a.comprar")) return registrar("clique", { produto_id: alvo.dataset.produto, loja: alvo.dataset.loja });
 
     if (alvo.matches("a[data-nav]") && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault();
@@ -508,6 +511,7 @@ function ligar() {
 }
 
 async function iniciar() {
+  registrar("visita");
   $("#aviso-demo").hidden = !modoDemo;
   $("#ano").textContent = new Date().getFullYear();
   lerURL();

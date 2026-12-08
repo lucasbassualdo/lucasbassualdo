@@ -1,7 +1,7 @@
 // Camada de dados: Supabase quando configurado, senão localStorage com exemplos.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=667f08f655";
-import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=667f08f655";
-import { CATEGORIAS_PADRAO } from "./comum.js?v=667f08f655";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=1c66140411";
+import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=1c66140411";
+import { CATEGORIAS_PADRAO } from "./comum.js?v=1c66140411";
 
 export const modoDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY;
 
@@ -424,4 +424,94 @@ export async function salvarAjuste(chave, valor) {
   const tudo = JSON.parse(localStorage.getItem(CHAVE_AJUSTES) || "{}");
   tudo[chave] = valor;
   localStorage.setItem(CHAVE_AJUSTES, JSON.stringify(tudo));
+}
+
+// ---------- métricas (Dash) ----------
+// Erro "tabela/função não existe": o SQL das métricas ainda não foi rodado no Supabase
+export function faltaSetupMetricas(e) {
+  return /painel_dash|eventos|PGRST202|42883|42P01|schema cache/i.test(`${e?.code} ${e?.message}`);
+}
+
+export async function lerDash(dias = 30) {
+  if (modoDemo) return dashDemo(dias);
+  const { data, error } = await (await sb()).rpc("painel_dash", { dias });
+  if (error) throw error;
+  return data;
+}
+
+// Modo demonstração: eventos de exemplo (sorteio fixo) + os registrados neste navegador, somados como o SQL faz
+function dashDemo(dias) {
+  const tz = "America/Sao_Paulo";
+  const diaDe = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: tz });
+  const somar = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const hoje = diaDe(Date.now());
+  const semana = somar(hoje, -((new Date(hoje + "T12:00:00Z").getUTCDay() + 6) % 7));
+  const mes = hoje.slice(0, 8) + "01";
+  dias = Math.max(1, Math.min(366, dias));
+  const desde = somar(hoje, -(dias - 1));
+  const produtos = lerDemo();
+
+  // sorteio com semente: sempre os mesmos números de exemplo
+  let semente = 7;
+  const sorte = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+  const origens = ["Instagram", "Instagram", "Instagram", "WhatsApp", "WhatsApp", "TikTok", "Direto", "Google"];
+  const lojas = ["ml", "amazon", "shopee", "tiktok"];
+  const ev = [];
+  for (let i = 120; i >= 0; i--) {
+    const dia = somar(hoje, -i);
+    const fimDeSemana = [0, 6].includes(new Date(dia + "T12:00:00Z").getUTCDay());
+    const pessoas = Math.round((38 + (120 - i) * 0.35) * (fimDeSemana ? 1.25 : 1) * (0.8 + sorte() * 0.4) * (i === 0 ? 0.55 : 1));
+    for (let v = 0; v < pessoas; v++) {
+      const visitante = "demo" + Math.floor(sorte() * 900);
+      const origem = origens[Math.floor(sorte() * origens.length)];
+      const paginas = 1 + Math.floor(sorte() * 3);
+      for (let k = 0; k < paginas; k++) ev.push({ dia, tipo: "visita", visitante, origem });
+      if (sorte() < 0.55) {
+        const p = produtos[Math.floor(sorte() * produtos.length)];
+        ev.push({ dia, tipo: "produto", visitante, produto_id: p?.id });
+        if (sorte() < 0.45) ev.push({ dia, tipo: "clique", visitante, produto_id: p?.id, loja: lojas[Math.floor(sorte() * (sorte() < 0.7 ? 2 : 4))] });
+      }
+    }
+  }
+  try {
+    for (const e of JSON.parse(localStorage.getItem("genally-eventos-demo") || "[]")) ev.push({ ...e, dia: diaDe(e.criado_em) });
+  } catch { /* ignora */ }
+
+  const entre = (a, b) => ev.filter((e) => e.dia >= a && e.dia <= b);
+  const resumoDe = (l) => ({
+    visitantes: new Set(l.filter((e) => e.tipo === "visita").map((e) => e.visitante)).size,
+    acessos: l.filter((e) => e.tipo === "visita").length,
+    vistos: l.filter((e) => e.tipo === "produto").length,
+    cliques: l.filter((e) => e.tipo === "clique").length,
+  });
+  const noPeriodo = entre(desde, hoje);
+  const contar = (lista, chave, filtro) => {
+    const m = new Map();
+    for (const e of lista) if (filtro(e)) m.set(e[chave], (m.get(e[chave]) ?? 0) + 1);
+    return [...m];
+  };
+  const diario = [];
+  for (let d = desde; d <= hoje; d = somar(d, 1)) diario.push({ dia: d, ...resumoDe(entre(d, d)) });
+  const porProduto = new Map();
+  for (const e of noPeriodo) {
+    if (!e.produto_id || (e.tipo !== "clique" && e.tipo !== "produto")) continue;
+    const r = porProduto.get(e.produto_id) ?? { id: e.produto_id, titulo: produtos.find((p) => p.id === e.produto_id)?.titulo ?? "(produto removido)", cliques: 0, vistos: 0 };
+    r[e.tipo === "clique" ? "cliques" : "vistos"]++;
+    porProduto.set(e.produto_id, r);
+  }
+  const origemVis = new Map();
+  for (const e of noPeriodo) if (e.tipo === "visita") (origemVis.get(e.origem || "Direto") ?? origemVis.set(e.origem || "Direto", new Set()).get(e.origem || "Direto")).add(e.visitante);
+
+  return {
+    exemplo: true,
+    hoje, desde,
+    resumo: {
+      hoje: resumoDe(entre(hoje, hoje)), ontem: resumoDe(entre(somar(hoje, -1), somar(hoje, -1))),
+      semana: resumoDe(entre(semana, hoje)), mes: resumoDe(entre(mes, hoje)), periodo: resumoDe(noPeriodo),
+    },
+    diario,
+    produtos: [...porProduto.values()].sort((a, b) => b.cliques - a.cliques || b.vistos - a.vistos).slice(0, 10),
+    lojas: contar(noPeriodo, "loja", (e) => e.tipo === "clique" && e.loja).map(([loja, cliques]) => ({ loja, cliques })).sort((a, b) => b.cliques - a.cliques),
+    origens: [...origemVis].map(([origem, s]) => ({ origem, visitantes: s.size })).sort((a, b) => b.visitantes - a.visitantes).slice(0, 8),
+  };
 }
