@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="lp.css?v=c6b80dad23">
+  <link rel="stylesheet" href="lp.css?v=859f2c749d">
 </head>
 <body>
 
@@ -256,8 +256,8 @@
         <a class="botao botao--grande" href="#" data-cta data-checkout>Quero minha loja agora</a>
         <p class="oferta__garantia">🛡️ 7 dias de garantia: se não for pra você, devolvemos 100% da implantação (direito de arrependimento, art. 49 do CDC).</p>
         <ol class="depois">
-          <li><b>1</b><span><strong>Você paga</strong> e recebe a confirmação na hora.</span></li>
-          <li><b>2</b><span><strong>Em até 48h</strong> sua loja está no ar e você recebe os acessos completos ao painel.</span></li>
+          <li><b>1</b><span><strong>Você responde 5 perguntas rápidas</strong> e fala com a gente no WhatsApp para tirar dúvidas e fechar.</span></li>
+          <li><b>2</b><span><strong>Em até 48h após o pagamento</strong> sua loja está no ar e você recebe os acessos completos ao painel.</span></li>
           <li><b>3</b><span><strong>Tutoriais e dicas</strong> para usar da melhor forma: o botão, a assistente, os melhores links e como divulgar.</span></li>
         </ol>
         <div class="contador" aria-live="polite">
@@ -299,6 +299,28 @@
     <a class="botao" href="#" data-cta data-checkout>Quero a minha</a>
   </div>
 
-  <script type="module" src="lp.js?v=c6b80dad23"></script>
+  <!-- Formulário de consultoria (abre pelos botões de compra) -->
+  <dialog class="form-lead" id="form-lead" aria-labelledby="form-lead-titulo">
+    <form class="form-lead__caixa" novalidate>
+      <button type="button" class="form-lead__fechar" data-fechar aria-label="Fechar">×</button>
+      <p class="sobretitulo">consultoria gratuita</p>
+      <h2 id="form-lead-titulo">Vamos montar a <em>sua loja?</em></h2>
+      <p class="form-lead__sub">Responda rapidinho e continue a conversa no WhatsApp.</p>
+      <label>Nome<input name="nome" autocomplete="name" required maxlength="80" placeholder="Como você se chama?"></label>
+      <label>WhatsApp<input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="(11) 99999-9999"></label>
+      <label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="voce@email.com"></label>
+      <label>Nicho que vai trabalhar<input name="nicho" required maxlength="80" list="nichos" placeholder="Ex.: moda, beleza, casa…"></label>
+      <datalist id="nichos"><option value="Moda"><option value="Beleza e skincare"><option value="Casa e cozinha"><option value="Maternidade e bebês"><option value="Fitness e bem-estar"><option value="Eletrônicos"><option value="Achadinhos em geral"></datalist>
+      <fieldset><legend>Já trabalhou antes com afiliado?</legend>
+        <label class="opcao"><input type="radio" name="afiliado" value="Sim" required> Sim</label>
+        <label class="opcao"><input type="radio" name="afiliado" value="Não"> Não</label>
+      </fieldset>
+      <p class="form-lead__erro" role="alert" hidden></p>
+      <button class="botao botao--grande" type="submit">Enviar e falar no WhatsApp</button>
+      <p class="form-lead__nota">🔒 Seus dados são usados só para falarmos com você sobre a sua loja.</p>
+    </form>
+  </dialog>
+
+  <script type="module" src="lp.js?v=859f2c749d"></script>
 </body>
 </html>

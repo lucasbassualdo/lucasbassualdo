@@ -317,3 +317,27 @@ em.ml { background: #FFE600; color: #2D3277; } em.amz { border: 1px solid #FF990
   .estilo b { font-size: .78rem; line-height: 1.2; }
   .estilo small { display: none; }
 }
+
+/* Formulário de consultoria */
+.form-lead { border: 0; padding: 0; background: transparent; max-width: min(460px, calc(100vw - 1.6rem)); width: 100%; margin: auto; }
+.form-lead::backdrop { background: rgba(46,26,28,.55); backdrop-filter: blur(3px); }
+.form-lead__caixa { position: relative; background: var(--creme-claro); border-radius: 26px; padding: 2rem 1.6rem 1.4rem; display: grid; gap: .8rem; box-shadow: 0 30px 70px rgba(0,0,0,.3); }
+.form-lead h2 { font-size: 2rem; }
+.form-lead .sobretitulo { margin-bottom: -.3rem; }
+.form-lead__sub { color: var(--suave); font-size: .95rem; margin-bottom: .2rem; }
+.form-lead label { display: grid; gap: .3rem; font-size: .86rem; font-weight: 600; }
+.form-lead input:not([type=radio]) { font: inherit; font-weight: 400; font-size: 1rem; padding: .75rem .95rem; border: 1.5px solid var(--linha); border-radius: 14px; background: #fff; color: var(--texto); width: 100%; }
+.form-lead input:focus { outline: none; border-color: var(--bordo); box-shadow: 0 0 0 3px rgba(110,37,50,.12); }
+.form-lead fieldset { border: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.form-lead legend { font-size: .86rem; font-weight: 600; margin-bottom: .3rem; }
+.form-lead .opcao { display: flex; align-items: center; gap: .45rem; font-weight: 500; font-size: .95rem; background: #fff; border: 1.5px solid var(--linha); border-radius: 999px; padding: .5rem 1.2rem; cursor: pointer; }
+.form-lead .opcao:has(input:checked) { border-color: var(--bordo); background: var(--creme); color: var(--bordo); }
+.form-lead input[type=radio] { accent-color: var(--bordo); }
+.form-lead__erro { color: #B3261E; font-size: .88rem; font-weight: 600; }
+.form-lead .botao--grande { animation: none; margin-top: .3rem; }
+.form-lead .botao:disabled { opacity: .7; cursor: wait; }
+.form-lead__nota { font-size: .76rem; color: var(--suave); text-align: center; }
+.form-lead__fechar { position: absolute; top: .7rem; right: .9rem; border: 0; background: none; font-size: 1.8rem; line-height: 1; color: var(--suave); cursor: pointer; padding: .2rem .4rem; }
+@media (max-width: 600px) { .form-lead__caixa { padding: 1.7rem 1.1rem 1.1rem; gap: .65rem; } .form-lead h2 { font-size: 1.7rem; } }
+.form-lead button { font-family: var(--sans); }
+.form-lead { max-height: calc(100dvh - 1.2rem); overflow-y: auto; border-radius: 26px; }

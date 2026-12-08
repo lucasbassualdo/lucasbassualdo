@@ -1,4 +1,4 @@
-import { LP } from "./config.js?v=c6b80dad23";
+import { LP } from "./config.js?v=859f2c749d";
 
 const $$ = (s) => [...document.querySelectorAll(s)];
 const real = (v) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
@@ -23,14 +23,45 @@ if (encerrada()) {
   $$(".oferta__faixa").forEach((e) => (e.textContent = "condição de fundadora encerrada"));
 }
 
-// Checkout: link de pagamento; sem ele, WhatsApp; sem os dois, leva até a oferta
-const msg = encodeURIComponent("Oi! Quero garantir minha loja de achadinhos na condição de fundadora ✦");
-const destino = LP.checkout || (LP.whatsapp ? `https://wa.me/${LP.whatsapp}?text=${msg}` : "#preco");
+// Botões de compra: abrem o formulário de consultoria; ao enviar, cópia por e-mail (Web3Forms) e WhatsApp
+const dlg = document.getElementById("form-lead");
+const form = dlg.querySelector("form");
+const erro = form.querySelector(".form-lead__erro");
 $$("[data-checkout]").forEach((a) => {
-  a.href = destino;
-  if (destino.startsWith("http")) { a.target = "_blank"; a.rel = "noopener"; }
+  a.href = "#preco";
+  a.addEventListener("click", (ev) => { ev.preventDefault(); erro.hidden = true; dlg.showModal(); form.nome.focus(); });
 });
-if (!LP.checkout && !LP.whatsapp && /^(localhost|127\.)/.test(location.hostname)) console.warn("LP: preencha checkout ou whatsapp em plataforma/config.js");
+dlg.querySelector("[data-fechar]").addEventListener("click", () => dlg.close());
+dlg.addEventListener("click", (ev) => { if (ev.target === dlg) dlg.close(); });
+form.whatsapp.addEventListener("input", () => {
+  const d = form.whatsapp.value.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "").slice(0, 11);
+  form.whatsapp.value = d.length > 6 ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
+});
+
+form.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const v = Object.fromEntries(["nome", "whatsapp", "email", "nicho"].map((k) => [k, form[k].value.trim()]));
+  v.afiliado = form.afiliado.value;
+  const falta = !v.nome ? "o seu nome" : v.whatsapp.replace(/\D/g, "").length < 10 ? "um WhatsApp com DDD" : !v.email || !form.email.checkValidity() ? "um e-mail válido" : !v.nicho ? "o seu nicho" : !v.afiliado ? "se já trabalhou com afiliado" : "";
+  if (falta) { erro.textContent = `Falta preencher ${falta}.`; erro.hidden = false; return; }
+  const botao = form.querySelector("[type=submit]");
+  botao.disabled = true; botao.textContent = "Enviando…";
+
+  if (LP.emailChave) {
+    // Espera no máximo 4s: o e-mail é só a cópia, o WhatsApp não pode ficar esperando
+    const envio = fetch("https://api.web3forms.com/submit", {
+      method: "POST", keepalive: true, headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ access_key: LP.emailChave, subject: `Novo lead Viver de Link: ${v.nome}`, from_name: "Viver de Link",
+        Nome: v.nome, WhatsApp: v.whatsapp, "E-mail": v.email, Nicho: v.nicho, "Já trabalhou com afiliado": v.afiliado,
+        "Chamar no WhatsApp": `https://wa.me/55${v.whatsapp.replace(/\D/g, "")}` }),
+    }).catch((e) => console.warn("cópia por e-mail falhou", e));
+    await Promise.race([envio, new Promise((r) => setTimeout(r, 4000))]);
+  }
+
+  const texto = `Oi! Quero a minha loja de achadinhos na Viver de Link ✦\n\n*Nome:* ${v.nome}\n*WhatsApp:* ${v.whatsapp}\n*E-mail:* ${v.email}\n*Nicho:* ${v.nicho}\n*Já trabalhei com afiliado:* ${v.afiliado}`;
+  location.href = `https://wa.me/${LP.whatsapp}?text=${encodeURIComponent(texto)}`;
+  setTimeout(() => { botao.disabled = false; botao.textContent = "Enviar e falar no WhatsApp"; }, 3000);
+});
 
 // Contagem regressiva até o fim da condição
 const dois = (n) => String(n).padStart(2, "0");
