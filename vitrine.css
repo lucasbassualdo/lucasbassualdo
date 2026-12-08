@@ -302,3 +302,17 @@
   .rodape__grade { grid-template-columns: 1fr 1fr; }
   .rodape__grade > div:first-child { grid-column: 1 / -1; }
 }
+
+/* Convite: criar a sua lojinha (Viver de Link) */
+.lojinha { max-width: 1320px; width: calc(100% - 3rem); margin: 2rem auto 0; padding: 2.2rem 2rem; border-radius: 18px; background: var(--bordo); color: var(--creme); display: flex; align-items: center; justify-content: space-between; gap: 1.5rem 2.5rem; }
+.lojinha h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1.1; color: #fff; margin: .2rem 0 .5rem; }
+.lojinha p { max-width: 44rem; font-size: .95rem; color: rgba(246,238,220,.88); }
+.lojinha__sobre { font-size: .68rem !important; letter-spacing: .2em; text-transform: uppercase; color: var(--blush) !important; }
+.lojinha__botao { flex: none; background: var(--creme); color: var(--bordo); font-weight: 600; padding: .95rem 1.6rem; border-radius: 999px; text-decoration: none; white-space: nowrap; transition: transform .2s, background .2s; }
+.lojinha__botao:hover { background: #fff; transform: translateY(-2px); }
+.rodape__lojinha { display: inline-block; margin-top: .8rem; color: var(--creme); font-weight: 600; text-decoration: none; border: 1px solid rgba(246,238,220,.5); padding: .45rem .9rem; border-radius: 999px; }
+.rodape__lojinha:hover { background: var(--creme); color: var(--bordo); }
+@media (max-width: 760px) {
+  .lojinha { flex-direction: column; align-items: stretch; width: auto; margin: 2rem 1rem 0; padding: 1.8rem 1.3rem; text-align: left; }
+  .lojinha__botao { text-align: center; }
+}

@@ -190,3 +190,9 @@ em.ml { background: #FFE600; color: #2D3277; } em.amz { border: 1px solid #FF990
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .surge { opacity: 1; transform: none; } }
 .marca span { font-style: italic; color: var(--texto); font-weight: 500; }
 .celular__tela > * { flex: none; } .mk-menu { line-height: 1.6; }
+.hero__entrega { margin-top: .5rem; font-size: .92rem; color: var(--suave); }
+.hero__entrega strong { color: var(--texto); }
+.depois { list-style: none; text-align: left; display: grid; gap: .7rem; margin-top: 1.4rem; padding: 1.1rem; background: var(--creme-claro); border-radius: 16px; }
+.depois li { display: flex; gap: .7rem; align-items: flex-start; font-size: .9rem; color: var(--suave); }
+.depois b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bordo); color: #fff; font-size: .8rem; }
+.depois strong { color: var(--texto); }
