@@ -1,8 +1,8 @@
-import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=28fb978d87";
+import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=bdec88804c";
 import {
   LOJAS, TIPOS, CAMPANHA, lojasDoProduto, dinheiro, desconto, quando, semAcento, esc, estrelas, milhar,
   campanhaAtiva, naCampanha,
-} from "./comum.js?v=28fb978d87";
+} from "./comum.js?v=bdec88804c";
 
 const $ = (s) => document.querySelector(s);
 
