@@ -63,7 +63,7 @@ h1 em, h2 em { font-style: italic; color: var(--texto); font-weight: 500; }
 .mk-card em { font-style: normal; font-weight: 600; font-size: .48rem; margin: .3rem .35rem 0; padding: .3rem .2rem; border-radius: 5px; text-align: center; }
 em.ml { background: #FFE600; color: #2D3277; } em.amz { border: 1px solid #FF9900; } em.shp { border: 1px solid #EE4D2D; color: #EE4D2D; } em.ttk { border: 1px solid #111; }
 .balao { position: absolute; background: #fff; border: 1px solid var(--linha); border-radius: 16px; padding: .65rem .9rem; font-size: .85rem; box-shadow: 0 14px 30px rgba(46,26,28,.12); max-width: 220px; animation: flutua 4s ease-in-out infinite; }
-.balao--1 { top: 4%; left: -4%; }
+.balao--1 { top: 40%; left: -6%; }
 .balao--2 { bottom: 14%; right: -4%; background: var(--bordo); color: #fff; border: 0; animation-delay: -2s; }
 @keyframes flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
@@ -188,3 +188,5 @@ em.ml { background: #FFE600; color: #2D3277; } em.amz { border: 1px solid #FF990
   .cta-fixo .botao { padding: .75rem 1.2rem; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .surge { opacity: 1; transform: none; } }
+.marca span { font-style: italic; color: var(--texto); font-weight: 500; }
+.celular__tela > * { flex: none; } .mk-menu { line-height: 1.6; }
