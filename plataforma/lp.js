@@ -1,4 +1,4 @@
-import { LP } from "./config.js?v=0c23af80af";
+import { LP } from "./config.js?v=667f08f655";
 
 const $$ = (s) => [...document.querySelectorAll(s)];
 const real = (v) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 });
@@ -51,14 +51,14 @@ form.addEventListener("submit", async (ev) => {
     // Espera no máximo 4s: o e-mail é só a cópia, o WhatsApp não pode ficar esperando
     const envio = fetch("https://api.web3forms.com/submit", {
       method: "POST", keepalive: true, headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ access_key: LP.emailChave, subject: `Novo lead Viver de Link: ${v.nome}`, from_name: "Viver de Link",
+      body: JSON.stringify({ access_key: LP.emailChave, subject: `Novo lead E-commerce de Afiliados: ${v.nome}`, from_name: "E-commerce de Afiliados",
         Nome: v.nome, WhatsApp: v.whatsapp, "E-mail": v.email, Nicho: v.nicho, "Já trabalhou com afiliado": v.afiliado,
         "Chamar no WhatsApp": `https://wa.me/55${v.whatsapp.replace(/\D/g, "")}` }),
     }).catch((e) => console.warn("cópia por e-mail falhou", e));
     await Promise.race([envio, new Promise((r) => setTimeout(r, 4000))]);
   }
 
-  const texto = `Oi! Quero a minha loja de achadinhos na Viver de Link ✦\n\n*Nome:* ${v.nome}\n*WhatsApp:* ${v.whatsapp}\n*E-mail:* ${v.email}\n*Nicho:* ${v.nicho}\n*Já trabalhei com afiliado:* ${v.afiliado}`;
+  const texto = `Oi! Quero a minha loja no E-commerce de Afiliados ✦\n\n*Nome:* ${v.nome}\n*WhatsApp:* ${v.whatsapp}\n*E-mail:* ${v.email}\n*Nicho:* ${v.nicho}\n*Já trabalhei com afiliado:* ${v.afiliado}`;
   location.href = `https://wa.me/${LP.whatsapp}?text=${encodeURIComponent(texto)}`;
   setTimeout(() => { botao.disabled = false; botao.textContent = "Enviar e falar no WhatsApp"; }, 3000);
 });
