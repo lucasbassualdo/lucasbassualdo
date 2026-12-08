@@ -341,3 +341,19 @@ em.ml { background: #FFE600; color: #2D3277; } em.amz { border: 1px solid #FF990
 @media (max-width: 600px) { .form-lead__caixa { padding: 1.7rem 1.1rem 1.1rem; gap: .65rem; } .form-lead h2 { font-size: 1.7rem; } }
 .form-lead button { font-family: var(--sans); }
 .form-lead { max-height: calc(100dvh - 1.2rem); overflow-y: auto; border-radius: 26px; }
+
+/* Caso real: telas da loja da Gey */
+.caso { display: grid; grid-template-columns: .9fr 1.1fr; gap: 2.4rem 3rem; align-items: center; }
+.caso__telas { position: relative; display: block; padding: 0 2.2rem 2.6rem 0; text-decoration: none; }
+.caso__pc { display: block; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.caso__pc .nav-barra span { max-width: 240px; }
+.caso__pc img, .caso__cel img { width: 100%; object-fit: cover; object-position: 50% 0; animation: rola 34s ease-in-out infinite alternate; }
+.caso__pc img { height: auto; aspect-ratio: 16 / 10; }
+.caso__cel { position: absolute; right: 0; bottom: 0; width: 31%; aspect-ratio: 9 / 19; background: #1d1416; border-radius: 26px; padding: 6px; box-shadow: 0 24px 50px rgba(0,0,0,.4), inset 0 0 0 2px #3a2a2d; }
+.caso__cel img { height: 100%; border-radius: 20px; animation-duration: 40s; animation-delay: -6s; }
+.caso__selo { position: absolute; top: -.8rem; left: 1rem; background: #fff; color: var(--verde); font-size: .8rem; font-weight: 700; padding: .3rem .8rem; border-radius: 999px; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+.caso__telas:hover .caso__pc { transform: translateY(-3px); } .caso__pc { transition: transform .3s; }
+.caso__legenda { grid-column: 1 / -1; margin: 0 !important; font-size: .82rem !important; color: #E3C9CD !important; text-align: center; max-width: none !important; }
+@keyframes rola { 0%, 8% { object-position: 50% 0; } 92%, 100% { object-position: 50% 100%; } }
+@media (max-width: 960px) { .caso { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .caso__telas { padding: 0 1.2rem 2rem 0; } .caso__cel { width: 36%; border-radius: 18px; padding: 4px; } .caso__cel img { border-radius: 14px; } }

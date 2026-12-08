@@ -1,7 +1,7 @@
 // Camada de dados: Supabase quando configurado, senão localStorage com exemplos.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=859f2c749d";
-import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=859f2c749d";
-import { CATEGORIAS_PADRAO } from "./comum.js?v=859f2c749d";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=0c23af80af";
+import { EXEMPLOS, produtoDeExemploImportado } from "./exemplos.js?v=0c23af80af";
+import { CATEGORIAS_PADRAO } from "./comum.js?v=0c23af80af";
 
 export const modoDemo = !SUPABASE_URL || !SUPABASE_ANON_KEY;
 
