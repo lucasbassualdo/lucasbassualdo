@@ -9,7 +9,7 @@ Uso: python3 ferramentas/versionar.py   (rode antes de cada commit do site)
 import hashlib, pathlib, re, sys
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-PASTAS = [RAIZ, RAIZ / "acesso" / "painel"]
+PASTAS = [RAIZ, RAIZ / "acesso" / "painel", RAIZ / "plataforma"]
 VER_RE = r"(?:\?v=[0-9a-f]+)?"
 CAMINHO = r"((?:\./|(?:\.\./)+)[\w\-/]+\.js)"
 IMPORT = re.compile(r'''(from\s+["']|import\(\s*["'])''' + CAMINHO + VER_RE + r'''(["'])''')
