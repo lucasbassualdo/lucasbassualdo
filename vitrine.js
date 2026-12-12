@@ -1,9 +1,9 @@
-import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=ee4831b05f";
-import { registrar } from "./metricas.js?v=ee4831b05f";
+import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=9862a1ecc4";
+import { registrar } from "./metricas.js?v=9862a1ecc4";
 import {
   LOJAS, TIPOS, CAMPANHA, lojasDoProduto, dinheiro, desconto, quando, semAcento, esc, estrelas, milhar,
-  campanhaAtiva, naCampanha, GRUPOS, GRUPO_MAIS, grupoDaCategoria, grupoPorId,
-} from "./comum.js?v=ee4831b05f";
+  campanhaAtiva, naCampanha, GRUPOS, GRUPO_MAIS, grupoDaCategoria, grupoPorId, imagemPadraoCategoria, CATEGORIAS_PADRAO,
+} from "./comum.js?v=9862a1ecc4";
 
 const $ = (s) => document.querySelector(s);
 
@@ -137,6 +137,33 @@ function menuGrupos() {
   return grupos.filter((g) => g.itens.length).map((g) => ({ ...g, total: g.itens.reduce((a, i) => a + i.n, 0) }));
 }
 
+// Miniaturas de uma lista de categorias, sem repetir imagem lado a lado. Prioridade:
+// imagem salva → imagem de fábrica do nome exato → de fábrica por palavra-chave → foto do melhor produto → monograma.
+function miniaturas(lista) {
+  const usadas = new Set(lista.map((c) => c.imagem).filter(Boolean));
+  const img = (src, cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${esc(src)}" alt="" loading="lazy">`;
+  const fotoProduto = (nome) => produtos.filter((x) => semAcento(x.categoria) === semAcento(nome) && x.fotos?.[0])
+    .sort((a, b) => (desconto(b) || 0) - (desconto(a) || 0))[0]?.fotos[0];
+  const exata = (nome) => CATEGORIAS_PADRAO.find((c) => semAcento(c.nome) === semAcento(nome))?.imagem;
+  const res = new Map();
+  for (const c of lista) if (c.imagem) res.set(c.nome, img(c.imagem));
+  for (const c of lista) {
+    const e = !res.has(c.nome) && exata(c.nome);
+    if (e && !usadas.has(e)) { usadas.add(e); res.set(c.nome, img(e)); }
+  }
+  for (const c of lista) {
+    if (res.has(c.nome)) continue;
+    const padrao = imagemPadraoCategoria(c.nome), foto = fotoProduto(c.nome);
+    if (padrao && (!usadas.has(padrao) || !foto)) { usadas.add(padrao); res.set(c.nome, img(padrao)); }
+    else if (foto) res.set(c.nome, img(foto, "mini-produto"));
+    else {
+      const letras = c.nome.trim().split(/\s+/).filter((w) => w.length > 2 || /^[A-ZÀ-Ú]/.test(w)).slice(0, 2).map((w) => w[0]).join("") || "✦";
+      res.set(c.nome, `<span class="mini-monograma" aria-hidden="true">${esc(letras.toUpperCase())}</span>`);
+    }
+  }
+  return res;
+}
+
 const SETA = `<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const qtd = (n) => `${n} ${n === 1 ? "oferta" : "ofertas"}`;
 let menuAberto = "";
@@ -177,11 +204,12 @@ function painelOfertas() {
 }
 
 function painelGrupo(g) {
+  const mini = miniaturas(g.itens);
   return `<div class="menu-painel__in">
     <a class="menu-painel__tudo" href="?grupo=${g.id}" data-nav>Ver tudo em ${esc(g.nome)} <span>${qtd(g.total)}</span> <b aria-hidden="true">→</b></a>
     <ul class="menu-painel__cats">${g.itens.map((c) => `
       <li><a class="menu-painel__cat" href="${linkCat(c.nome)}" data-nav>
-        <span class="menu-painel__img">${c.imagem ? `<img src="${esc(c.imagem)}" alt="" loading="lazy">` : `<b>${esc(c.nome.slice(0, 1))}</b>`}</span>
+        <span class="menu-painel__img">${mini.get(c.nome)}</span>
         <span>${esc(c.nome)}<small>${qtd(c.n)}</small></span>
       </a></li>`).join("")}
     </ul>
@@ -252,9 +280,10 @@ function agendarHero() {
 
 function renderCirculos() {
   const n = new Map(contar(produtos, (p) => p.categoria).map(([c, k]) => [semAcento(c), k]));
+  const mini = miniaturas(categorias);
   $("#circulos").innerHTML = categorias.map((c) => `
     <a class="circulo" href="${linkCat(c.nome)}" data-nav>
-      <span class="circulo__img">${c.imagem ? `<img src="${esc(c.imagem)}" alt="" loading="lazy">` : `<b>${esc(c.nome.slice(0, 1))}</b>`}</span>
+      <span class="circulo__img">${mini.get(c.nome)}</span>
       <span class="circulo__nome">${esc(c.nome)}</span>
       ${n.get(semAcento(c.nome)) ? `<span class="circulo__n">${n.get(semAcento(c.nome))} ${n.get(semAcento(c.nome)) === 1 ? "oferta" : "ofertas"}</span>` : ""}
     </a>`).join("");

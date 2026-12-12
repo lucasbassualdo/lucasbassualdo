@@ -358,3 +358,17 @@
   .menu-painel__img { width: 42px; height: 42px; }
   .menu-painel__in--ofertas { grid-template-columns: 1fr; gap: .9rem; }
 }
+
+/* Miniaturas de categoria sem imagem própria */
+.circulo__img, .menu-painel__img { position: relative; }
+.circulo__img::after, .menu-painel__img::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(46,26,28,.07); pointer-events: none; }
+.circulo__img img.mini-produto, .menu-painel__img img.mini-produto { object-fit: cover; background: #fff; transform: scale(1.06); }
+.mini-monograma {
+  width: 100%; height: 100%; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, var(--creme-claro, #FBF6EC) 0%, var(--creme, #F6EEDC) 55%, #EAD9BE 100%);
+  color: var(--bordo); font-family: var(--serif); font-weight: 500; letter-spacing: .02em; line-height: 1;
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,.75), inset 0 0 0 4px rgba(201,162,122,.45);
+}
+.circulo__img .mini-monograma { font-size: 2.3rem; }
+.menu-painel__img .mini-monograma { font-size: 1.05rem; box-shadow: inset 0 0 0 2px rgba(255,255,255,.75), inset 0 0 0 3px rgba(201,162,122,.45); }
+@media (max-width: 600px) { .circulo__img .mini-monograma { font-size: 1.8rem; } }

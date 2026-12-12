@@ -122,6 +122,34 @@ export function grupoDaCategoria(nome) {
   for (const id of ORDEM_PISTAS) { const g = GRUPOS.find((x) => x.id === id); if (g.pistas.test(n)) return g; }
   return GRUPO_MAIS;
 }
+// Imagem de fábrica para categoria sem foto: primeiro pelo nome exato, depois por palavra-chave.
+const IMAGENS_PISTA = [
+  [/make|maqui|batom|base|sombra|paleta/, "img/cat-make-up.webp"],
+  [/perfum|fragran|colonia/, "img/cat-perfumaria.webp"],
+  [/skin|pele|facial|solar|protetor|serum|hidrat|cosmet|beleza|autocuidado|cabelo|unha/, "img/cat-beleza.webp"],
+  [/banho|toalha|sabonete/, "img/cat-banho.webp"],
+  [/saude|farmac|vitamin|suplement/, "img/cat-saude.webp"],
+  [/bem.?estar|fitness|academia|treino|esporte|yoga/, "img/cat-fitness.webp"],
+  [/bebe|infantil|crianca|kids|maternidade|brinquedo/, "img/cat-bebes.webp"],
+  [/escola|aula|papelaria|caderno|mochila/, "img/cat-volta-as-aulas.webp"],
+  [/praia|biquini|mai[oô]/, "img/cat-moda-praia.webp"],
+  [/lingerie|intima|pijama/, "img/cat-lingerie.webp"],
+  [/masculin|homem/, "img/cat-moda-masculina.webp"],
+  [/calcad|sapat|tenis|sandalia|bota|chinelo/, "img/cat-calcados.webp"],
+  [/acessor|bolsa|joia|bijou|relogio|oculos|moda|roupa|vestido|feminin/, "img/cat-moda.webp"],
+  [/eletro|airfryer|air fryer|liquidific|aspirador/, "img/cat-eletrodomesticos.webp"],
+  [/mesa|jantar|louca|copo|taca/, "img/cat-mesa.webp"],
+  [/decora|quadro|vaso|luminaria|ilumina|tapete|cortina/, "img/cat-decoracao.webp"],
+  [/cozinha|panela|utilidade|casa|organiza|limpeza|cama|jardim|pet/, "img/cat-casa.webp"],
+];
+export function imagemPadraoCategoria(nome) {
+  const n = semAcento(nome);
+  if (!n) return "";
+  const exata = CATEGORIAS_PADRAO.find((c) => semAcento(c.nome) === n);
+  if (exata) return exata.imagem;
+  return IMAGENS_PISTA.find(([re]) => re.test(n))?.[1] ?? "";
+}
+
 export const grupoPorId = (id) => (id === "mais" ? GRUPO_MAIS : GRUPOS.find((g) => g.id === id) ?? null);
 
 // Especial sazonal. Produtos com a tag abaixo entram no destaque da home.
