@@ -3,12 +3,12 @@ import {
   listarTodos, salvarProduto, atualizarCampos, excluirProduto, enviarFoto,
   assistenteCriar, assistenteAjustar, assistenteGerenciar, avisoFotos,
   listarCategorias, salvarCategoria, renomearCategoria, excluirCategoria, reordenarCategorias, categoriasDeFabrica,
-  listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste, lerDash, faltaSetupMetricas } from "../../dados.js?v=1c66140411";
+  listarFila, adicionarFila, atualizarFila, removerFila, filaLocal, lerAjuste, salvarAjuste, lerDash, faltaSetupMetricas } from "../../dados.js?v=ee4831b05f";
 import {
   LOJAS, TIPOS, CAMPANHA, LEITURA_AUTOMATICA_ML, linkValido, dinheiro, desconto, esc, quando, expiracaoPara, milhar, semAcento,
   campanhaAtiva, naCampanha,
-} from "../../comum.js?v=1c66140411";
-import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "../../gestor.js?v=1c66140411";
+} from "../../comum.js?v=ee4831b05f";
+import { pareceGestao, interpretarLocal, acharProdutos, descreverMudancas, alteracoesVazias } from "../../gestor.js?v=ee4831b05f";
 
 const $ = (s) => document.querySelector(s);
 // De qual loja é o link (Mercado Livre, Amazon, Shopee ou TikTok Shop)?

@@ -97,6 +97,33 @@ export const CATEGORIAS_PADRAO = [
   ["Volta às aulas", "img/cat-volta-as-aulas.webp"],
 ].map(([nome, imagem], i) => ({ id: `padrao-${i + 1}`, nome, imagem, ordem: (i + 1) * 10, ativa: true }));
 
+// Departamentos do menu: agrupam as categorias como o visitante procura.
+// Categoria nova entra sozinha no departamento certo pelas "pistas" do nome; se nenhuma bater, vai para "Mais".
+// A ordem dentro de cada departamento segue a ordem das categorias no painel.
+export const GRUPOS = [
+  { id: "beleza", nome: "Beleza & Bem-estar", curto: "Beleza", cats: ["Skin Care", "Make Up", "Perfumaria", "Banho", "Bem-estar"],
+    pistas: /beleza|skin|make|maqui|perfum|cabelo|unha|banho|bem.?estar|saude|fitness|cosmet|autocuidado/ },
+  { id: "casa", nome: "Casa", curto: "Casa", cats: ["Cozinha", "Eletrodomésticos", "Decoração"],
+    pistas: /casa|cozinha|eletro|decora|mesa|cama|organiza|limpeza|jardim|pet|utilidade/ },
+  { id: "moda", nome: "Moda", curto: "Moda", cats: ["Acessórios", "Calçados", "Lingerie", "Moda praia", "Moda masculina"],
+    pistas: /moda|roupa|calcad|sapat|tenis|bolsa|acessor|lingerie|praia|biquini|joia|bijou|relogio|oculos|fitness wear/ },
+  { id: "infantil", nome: "Infantil & Escola", curto: "Infantil", cats: ["Moda infantil", "Volta às aulas"],
+    pistas: /infantil|bebe|crianca|kids|escola|aula|papelaria|brinquedo|maternidade/ },
+];
+export const GRUPO_MAIS = { id: "mais", nome: "Mais", curto: "Mais", cats: [] };
+
+// Ordem de verificação das pistas: Infantil antes de Moda ("Moda infantil"), Beleza antes de Casa ("Banho")
+const ORDEM_PISTAS = ["infantil", "beleza", "casa", "moda"];
+export function grupoDaCategoria(nome) {
+  const n = semAcento(nome);
+  if (!n) return GRUPO_MAIS;
+  const exato = GRUPOS.find((g) => g.cats.some((c) => semAcento(c) === n));
+  if (exato) return exato;
+  for (const id of ORDEM_PISTAS) { const g = GRUPOS.find((x) => x.id === id); if (g.pistas.test(n)) return g; }
+  return GRUPO_MAIS;
+}
+export const grupoPorId = (id) => (id === "mais" ? GRUPO_MAIS : GRUPOS.find((g) => g.id === id) ?? null);
+
 // Especial sazonal. Produtos com a tag abaixo entram no destaque da home.
 // Para a próxima campanha, troque nome, tag, textos e a data final.
 export const CAMPANHA = {

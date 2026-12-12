@@ -3,6 +3,7 @@
 - `index.html` (raiz, https://genally.com.br/): vitrine pública com cara de e-commerce: banners, especial de Natal & Ano Novo, categorias, promo do dia (com contagem regressiva), promo da semana, maiores descontos, achadinhos e busca com filtros. A URL guarda o filtro, então dá pra divulgar links como `?cat=Beleza`, `?tipo=dia`, `?tag=natal` ou `?q=air fryer`.
 - `acesso/painel/` (index.html, admin.js, admin.css, coletor.js): painel da Gey, em https://genally.com.br/acesso/painel/. Chat que monta o anúncio a partir do link do Mercado Livre (+ print, foto ou áudio), pergunta tipo, categoria, especial de Natal e outros canais, e publica. Também gerencia as categorias do menu.
 - `img/`: banners e imagens das categorias (geradas no Magnific).
+- `comum.js` > `GRUPOS`: departamentos do menu (Beleza & Bem-estar, Casa, Moda, Infantil & Escola). Cada categoria cai no departamento pela lista `cats` ou pelas palavras de `pistas`; a que não encaixar vai para "Mais". No menu só aparecem categorias com produto. Cada departamento tem página própria: `?grupo=beleza`, `?grupo=casa`, `?grupo=moda`, `?grupo=infantil`. O botão "Ofertas" abre tipo de oferta, compra por loja (`?loja=amazon`) e atalhos (maiores descontos, mais bem avaliados, menor preço).
 - `comum.js` > `CAMPANHA`: nome, tag, textos, imagem e data final do especial sazonal. Para a próxima campanha, é só trocar ali.
 
 - `site/`: só redirecionamentos dos endereços antigos (site/ → /, site/admin.html → /acesso/painel/).

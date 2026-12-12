@@ -1,21 +1,22 @@
-import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=1c66140411";
-import { registrar } from "./metricas.js?v=1c66140411";
+import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=ee4831b05f";
+import { registrar } from "./metricas.js?v=ee4831b05f";
 import {
   LOJAS, TIPOS, CAMPANHA, lojasDoProduto, dinheiro, desconto, quando, semAcento, esc, estrelas, milhar,
-  campanhaAtiva, naCampanha,
-} from "./comum.js?v=1c66140411";
+  campanhaAtiva, naCampanha, GRUPOS, GRUPO_MAIS, grupoDaCategoria, grupoPorId,
+} from "./comum.js?v=ee4831b05f";
 
 const $ = (s) => document.querySelector(s);
 
 let produtos = [];
 let categorias = [];
-const estado = { q: "", cat: "", tipo: "", tag: "", lojas: new Set(), ordem: "recentes", ver: "" };
+const estado = { q: "", cat: "", grupo: "", tipo: "", tag: "", lojas: new Set(), ordem: "recentes", ver: "" };
 
 // ---------- estado <-> URL (dá pra compartilhar qualquer busca, categoria ou especial) ----------
 function lerURL() {
   const p = new URLSearchParams(location.search);
   estado.q = p.get("q") ?? "";
   estado.cat = p.get("cat") ?? "";
+  estado.grupo = grupoPorId(p.get("grupo") ?? "") ? p.get("grupo") : "";
   estado.tipo = p.get("tipo") ?? "";
   estado.tag = p.get("tag") ?? "";
   estado.ver = p.get("ver") ?? "";
@@ -26,6 +27,7 @@ function lerURL() {
 function montarURL() {
   const p = new URLSearchParams();
   if (estado.q) p.set("q", estado.q);
+  if (estado.grupo) p.set("grupo", estado.grupo);
   if (estado.cat) p.set("cat", estado.cat);
   if (estado.tipo) p.set("tipo", estado.tipo);
   if (estado.tag) p.set("tag", estado.tag);
@@ -37,7 +39,7 @@ function montarURL() {
 }
 
 function emListagem() {
-  return !!(estado.q || estado.cat || estado.tipo || estado.tag || estado.lojas.size || estado.ver);
+  return !!(estado.q || estado.cat || estado.grupo || estado.tipo || estado.tag || estado.lojas.size || estado.ver);
 }
 
 // ---------- filtro ----------
@@ -50,6 +52,7 @@ function filtrar({ ignorar } = {}) {
   return produtos.filter((p) => {
     if (termos.length && !termos.every((x) => p._busca.includes(x))) return false;
     if (ignorar !== "cat" && estado.cat && semAcento(p.categoria) !== semAcento(estado.cat)) return false;
+    if (ignorar !== "grupo" && estado.grupo && grupoDaCategoria(p.categoria).id !== estado.grupo) return false;
     if (ignorar !== "tipo" && estado.tipo && p.tipo !== estado.tipo) return false;
     if (ignorar !== "tag" && estado.tag && !(p.tags ?? []).some((t) => semAcento(t) === semAcento(estado.tag))) return false;
     if (ignorar !== "loja" && estado.lojas.size && !lojasDoProduto(p).some((l) => estado.lojas.has(l.id))) return false;
@@ -117,15 +120,86 @@ function trilho(lista, id) {
 }
 
 // ---------- menu e rodapé ----------
+// Departamentos com as categorias que têm oferta no ar (o visitante nunca cai numa página vazia)
+function menuGrupos() {
+  const contagem = contar(produtos, (p) => p.categoria);
+  const n = new Map(contagem.map(([c, k]) => [semAcento(c), k]));
+  const nomes = categorias.map((c) => c.nome);
+  for (const [c] of contagem) if (!nomes.some((x) => semAcento(x) === semAcento(c))) nomes.push(c);
+  const grupos = [...GRUPOS, GRUPO_MAIS].map((g) => ({ ...g, itens: [] }));
+  for (const nome of nomes) {
+    const k = n.get(semAcento(nome)) ?? 0;
+    if (!k) continue;
+    grupos.find((g) => g.id === grupoDaCategoria(nome).id).itens.push({
+      nome, n: k, imagem: categorias.find((c) => semAcento(c.nome) === semAcento(nome))?.imagem,
+    });
+  }
+  return grupos.filter((g) => g.itens.length).map((g) => ({ ...g, total: g.itens.reduce((a, i) => a + i.n, 0) }));
+}
+
+const SETA = `<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const qtd = (n) => `${n} ${n === 1 ? "oferta" : "ofertas"}`;
+let menuAberto = "";
+let menuAbertoEm = 0;
+let esperaMenu;
+
 function renderMenu() {
+  const grupos = menuGrupos();
   const itens = [];
   if (campanhaAtiva()) itens.push(`<a href="?tag=${CAMPANHA.tag}" data-nav class="menu-cats__natal ${estado.tag === CAMPANHA.tag ? "ativo" : ""}">✦ ${esc(CAMPANHA.nome)}</a>`);
-  for (const c of categorias) {
-    itens.push(`<a href="${linkCat(c.nome)}" data-nav class="${semAcento(estado.cat) === semAcento(c.nome) ? "ativo" : ""}">${esc(c.nome)}</a>`);
-  }
-  $("#menu-cats").innerHTML = `<div class="menu-cats__trilho">${itens.join("")}</div>`;
-  $("#rodape-cats").innerHTML = categorias.map((c) => `<li><a href="${linkCat(c.nome)}" data-nav>${esc(c.nome)}</a></li>`).join("");
+  const botao = (id, nome, ativo) => `<button type="button" class="menu-cats__grupo ${ativo ? "ativo" : ""}" data-menu="${id}" aria-expanded="false" aria-controls="menu-painel">${esc(nome)} ${SETA}</button>`;
+  itens.push(botao("ofertas", "Ofertas", !!(estado.tipo || estado.lojas.size)));
+  const grupoAtual = estado.grupo || (estado.cat ? grupoDaCategoria(estado.cat).id : "");
+  for (const g of grupos) itens.push(botao(g.id, g.nome, grupoAtual === g.id));
+  $("#menu-cats").innerHTML = `<div class="menu-cats__trilho">${itens.join("")}</div><div class="menu-painel" id="menu-painel" hidden></div>`;
+  menuAberto = "";
+
+  // rodapé: categorias na ordem dos departamentos
+  $("#rodape-cats").innerHTML = grupos.flatMap((g) => g.itens).map((c) => `<li><a href="${linkCat(c.nome)}" data-nav>${esc(c.nome)}</a></li>`).join("");
 }
+
+function painelOfertas() {
+  const nTipo = (k) => produtos.filter((p) => p.tipo === k).length;
+  const tipos = Object.entries(TIPOS).filter(([k]) => nTipo(k))
+    .map(([k, v]) => `<li><a href="?tipo=${k}" data-nav>${esc(k === "achadinho" ? "Achadinhos" : v.nome)} <span class="n">${nTipo(k)}</span></a></li>`).join("");
+  const lojas = LOJAS.map((l) => [l, produtos.filter((p) => p[l.chave]).length]).filter(([, k]) => k)
+    .map(([l, k]) => `<li><a href="?loja=${l.id}" data-nav><span class="ponto ponto--${l.id}"></span>${esc(l.nome)} <span class="n">${k}</span></a></li>`).join("");
+  return `<div class="menu-painel__in menu-painel__in--ofertas">
+    <div><p class="menu-painel__titulo">Tipo de oferta</p><ul>${tipos}<li><a href="?ver=tudo" data-nav><strong>Todas as ofertas</strong> <span class="n">${produtos.length}</span></a></li></ul></div>
+    <div><p class="menu-painel__titulo">Comprar por loja</p><ul>${lojas || `<li class="n">em breve</li>`}</ul></div>
+    <div><p class="menu-painel__titulo">Para garimpar</p><ul>
+      <li><a href="?ver=tudo&ordem=desconto" data-nav>Maiores descontos</a></li>
+      <li><a href="?ver=tudo&ordem=avaliados" data-nav>Mais bem avaliados</a></li>
+      <li><a href="?ver=tudo&ordem=menor" data-nav>Menor preço</a></li>
+      <li><a href="?ver=tudo" data-nav>Novidades</a></li>
+    </ul></div>
+  </div>`;
+}
+
+function painelGrupo(g) {
+  return `<div class="menu-painel__in">
+    <a class="menu-painel__tudo" href="?grupo=${g.id}" data-nav>Ver tudo em ${esc(g.nome)} <span>${qtd(g.total)}</span> <b aria-hidden="true">→</b></a>
+    <ul class="menu-painel__cats">${g.itens.map((c) => `
+      <li><a class="menu-painel__cat" href="${linkCat(c.nome)}" data-nav>
+        <span class="menu-painel__img">${c.imagem ? `<img src="${esc(c.imagem)}" alt="" loading="lazy">` : `<b>${esc(c.nome.slice(0, 1))}</b>`}</span>
+        <span>${esc(c.nome)}<small>${qtd(c.n)}</small></span>
+      </a></li>`).join("")}
+    </ul>
+  </div>`;
+}
+
+function abrirMenu(id) {
+  const painel = $("#menu-painel");
+  if (!painel) return;
+  id = id || "";
+  menuAberto = id;
+  document.querySelectorAll("[data-menu]").forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.menu === id)));
+  if (!id) { painel.hidden = true; painel.innerHTML = ""; return; }
+  const g = menuGrupos().find((x) => x.id === id);
+  painel.innerHTML = id === "ofertas" ? painelOfertas() : g ? painelGrupo(g) : "";
+  painel.hidden = false;
+}
+const fecharMenu = () => menuAberto && abrirMenu("");
 
 // ---------- home ----------
 const SLIDES_FIXOS = [
@@ -265,6 +339,10 @@ function ligarSetasTrilhos() {
 function tituloListagem() {
   if (estado.tag && semAcento(estado.tag) === CAMPANHA.tag) return { t: CAMPANHA.nome, s: CAMPANHA.chamada };
   if (estado.cat) return { t: estado.cat, s: "" };
+  if (estado.grupo) {
+    const g = menuGrupos().find((x) => x.id === estado.grupo);
+    return { t: grupoPorId(estado.grupo).nome, s: g ? g.itens.map((i) => i.nome).join(" · ") : "" };
+  }
   if (estado.tipo) return { t: TIPOS[estado.tipo]?.nome ?? "Ofertas", s: estado.tipo === "dia" ? "sai do ar hoje às 23h59" : estado.tipo === "semana" ? "preço especial por 7 dias" : "os favoritos da Gey" };
   if (estado.q) return { t: `Resultados para “${estado.q}”`, s: "" };
   if (estado.tag) return { t: `#${estado.tag}`, s: "" };
@@ -303,6 +381,7 @@ function renderAtivos() {
   const chips = [];
   if (estado.q) chips.push(["q", `“${estado.q}”`]);
   if (estado.tipo) chips.push(["tipo", TIPOS[estado.tipo]?.nome]);
+  if (estado.grupo) chips.push(["grupo", grupoPorId(estado.grupo).nome]);
   if (estado.cat) chips.push(["cat", estado.cat]);
   if (estado.tag) chips.push(["tag", semAcento(estado.tag) === CAMPANHA.tag ? CAMPANHA.nome : `#${estado.tag}`]);
   for (const id of estado.lojas) chips.push([`loja:${id}`, LOJAS.find((l) => l.id === id)?.nome]);
@@ -317,7 +396,9 @@ function renderListagem() {
   $("#titulo-listagem").textContent = t;
   $("#sub-listagem").textContent = s;
   $("#sub-listagem").hidden = !s;
-  $("#trilha").innerHTML = `<a href="./" data-nav>Início</a> <span>›</span> ${esc(t)}`;
+  const g = estado.cat ? grupoDaCategoria(estado.cat) : null;
+  const meio = g && g.id !== "mais" ? `<a href="?grupo=${g.id}" data-nav>${esc(g.nome)}</a> <span>›</span> ` : "";
+  $("#trilha").innerHTML = `<a href="./" data-nav>Início</a> <span>›</span> ${meio}${esc(t)}`;
   $("#grade").innerHTML = lista.map(cartao).join("");
   $("#vazio").hidden = lista.length > 0;
   $("#vazio-titulo").textContent = estado.cat && !estado.q
@@ -355,7 +436,7 @@ function navegar(href) {
   const u = new URL(href, location.href);
   const p = u.searchParams;
   Object.assign(estado, {
-    q: p.get("q") ?? "", cat: p.get("cat") ?? "", tipo: p.get("tipo") ?? "", tag: p.get("tag") ?? "",
+    q: p.get("q") ?? "", cat: p.get("cat") ?? "", grupo: grupoPorId(p.get("grupo") ?? "") ? p.get("grupo") : "", tipo: p.get("tipo") ?? "", tag: p.get("tag") ?? "",
     ver: p.get("ver") ?? "", ordem: p.get("ordem") ?? "recentes", lojas: new Set((p.get("loja") ?? "").split(",").filter(Boolean)),
   });
   document.body.classList.remove("filtros-abertos");
@@ -418,8 +499,16 @@ function ligar() {
   });
 
   document.addEventListener("click", (e) => {
+    if (menuAberto && !e.target.closest("#menu-cats")) fecharMenu();
     const alvo = e.target.closest("button, a");
     if (!alvo) return;
+    if (alvo.dataset.menu) {
+      clearTimeout(esperaMenu);
+      // clique logo depois de o mouse abrir o painel não fecha (era a mesma intenção)
+      if (alvo.dataset.menu === menuAberto && Date.now() - menuAbertoEm < 700) return;
+      menuAbertoEm = 0;
+      return abrirMenu(alvo.dataset.menu === menuAberto ? "" : alvo.dataset.menu);
+    }
     if (alvo.matches("a.comprar")) return registrar("clique", { produto_id: alvo.dataset.produto, loja: alvo.dataset.loja });
 
     if (alvo.matches("a[data-nav]") && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
@@ -461,12 +550,33 @@ function ligar() {
       return;
     }
     if (alvo.id === "limpar") {
-      Object.assign(estado, { q: "", cat: "", tipo: "", tag: "", lojas: new Set(), ver: "tudo" });
+      Object.assign(estado, { q: "", cat: "", grupo: "", tipo: "", tag: "", lojas: new Set(), ver: "tudo" });
       document.body.classList.remove("filtros-abertos");
       return render();
     }
     if (alvo.id === "abrir-filtros") return document.body.classList.add("filtros-abertos");
     if (alvo.id === "fechar-filtros" || alvo.id === "ver-ofertas") return document.body.classList.remove("filtros-abertos");
+  });
+
+  // Menu: no computador abre ao passar o mouse; no celular, ao tocar
+  const menu = $("#menu-cats");
+  menu.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const b = e.target.closest("[data-menu]");
+    clearTimeout(esperaMenu);
+    if (b && b.dataset.menu !== menuAberto) esperaMenu = setTimeout(() => { menuAbertoEm = Date.now(); abrirMenu(b.dataset.menu); }, 120);
+  });
+  menu.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(esperaMenu);
+    esperaMenu = setTimeout(fecharMenu, 250);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menuAberto) {
+      const b = document.querySelector(`[data-menu="${menuAberto}"]`);
+      fecharMenu();
+      b?.focus();
+    }
   });
 
   $("#filtro-lojas").addEventListener("change", (e) => {

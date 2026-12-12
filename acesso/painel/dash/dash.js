@@ -1,5 +1,5 @@
-import { sessaoAtual, lerDash, faltaSetupMetricas } from "../../../dados.js?v=1c66140411";
-import { LOJAS } from "../../../comum.js?v=1c66140411";
+import { sessaoAtual, lerDash, faltaSetupMetricas } from "../../../dados.js?v=ee4831b05f";
+import { LOJAS } from "../../../comum.js?v=ee4831b05f";
 
 const $ = (s) => document.querySelector(s);
 const COR = { visitantes: "#9B3B4E", cliques: "#C8742A" }; // validadas (contraste e daltonismo) com o validador de paleta
