@@ -152,6 +152,13 @@ export function imagemPadraoCategoria(nome) {
 
 export const grupoPorId = (id) => (id === "mais" ? GRUPO_MAIS : GRUPOS.find((g) => g.id === id) ?? null);
 
+// Comunidade (grupo de WhatsApp da Gey). Trocou o link? Gere o QR de novo (SITE.md explica).
+export const COMUNIDADE = {
+  nome: "Achadinhos: Boas Escolhas, Sempre!",
+  link: "https://chat.whatsapp.com/EjerOymG1IsDSqM934LGRx",
+  qr: "img/comunidade-qr.svg",
+};
+
 // Especial sazonal. Produtos com a tag abaixo entram no destaque da home.
 // Para a próxima campanha, troque nome, tag, textos e a data final.
 export const CAMPANHA = {

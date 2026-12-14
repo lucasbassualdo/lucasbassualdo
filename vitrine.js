@@ -1,9 +1,10 @@
-import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=9862a1ecc4";
-import { registrar } from "./metricas.js?v=9862a1ecc4";
+import { listarVitrine, listarCategorias, modoDemo } from "./dados.js?v=f15f0fc483";
+import { registrar } from "./metricas.js?v=f15f0fc483";
+import { agendarComunidade } from "./comunidade.js?v=f15f0fc483";
 import {
   LOJAS, TIPOS, CAMPANHA, lojasDoProduto, dinheiro, desconto, quando, semAcento, esc, estrelas, milhar,
   campanhaAtiva, naCampanha, GRUPOS, GRUPO_MAIS, grupoDaCategoria, grupoPorId, imagemPadraoCategoria, CATEGORIAS_PADRAO,
-} from "./comum.js?v=9862a1ecc4";
+} from "./comum.js?v=f15f0fc483";
 
 const $ = (s) => document.querySelector(s);
 
@@ -651,6 +652,7 @@ function ligar() {
 
 async function iniciar() {
   registrar("visita");
+  agendarComunidade();
   $("#aviso-demo").hidden = !modoDemo;
   $("#ano").textContent = new Date().getFullYear();
   lerURL();
